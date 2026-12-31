@@ -12,6 +12,7 @@ const assert=require('node:assert/strict')
  const count=s=>page.locator(s).count()
  const disabled=s=>page.locator(s).isDisabled()
  const box=s=>page.locator(s).boundingBox()
+ const openFraming=async()=>{if(await page.isHidden('#rotate-options'))await click('#rotate-toggle')}
  const view=async(width,height)=>{
   await page.setViewportSize({width,height})
   await page.waitForTimeout(100)
@@ -103,6 +104,11 @@ const assert=require('node:assert/strict')
  assert(await disabled('#save'))
  await view(320,660)
  await targets()
+ const fits=()=>page.evaluate(()=>document.querySelector('#studio').scrollHeight<=document.querySelector('#studio').clientHeight)
+ for(const [w,h] of [[320,568],[390,844],[768,1024],[1024,768]]){
+  await view(w,h);await targets()
+  assert(await fits(),'picker too tall at '+w+'x'+h)
+ }
  await view(844,390)
  await shot('landscape')
  await targets()
@@ -138,6 +144,14 @@ const assert=require('node:assert/strict')
  await click('#sample')
  console.log('PASS left-facing upload, head-first travel, automatic turn, saved orientation')
  await view(390,844);await click('#fix')
+ assert(await page.isVisible('#rotate-toggle')&&await page.isHidden('#angle')&&await page.isHidden('#turn'))
+ assert(await page.isVisible('#threshold')&&await page.isVisible('#erase'))
+ assert.equal(await page.getAttribute('#rotate-toggle','aria-expanded'),'false')
+ await openFraming();assert(await page.isVisible('#angle')&&await page.isVisible('#turn'))
+ assert.equal(await page.getAttribute('#rotate-toggle','aria-expanded'),'true')
+ await click('#rotate-toggle');assert(await page.isHidden('#angle'))
+ await click('#done');await click('#fix');assert(await page.isHidden('#angle'))
+ await shot('cleanup-collapsed')
  const tap=async(x,y)=>{
   await page.locator('#cutout').scrollIntoViewIfNeeded()
   const r=await box('#cutout')
@@ -176,6 +190,101 @@ const assert=require('node:assert/strict')
  dialog(true);await click('.saved button:last-child')
  await page.waitForSelector('.saved',{state:'detached'});await back()
  console.log('PASS portrait erase, landscape restore, undo, lock/reset, save edited PNG, reload, release, delete')
+ // A dark border traps nearly the entire sheet, including the paper eye.
+ const difficult=await page.evaluate(()=>{
+  const c=document.createElement('canvas');c.width=480;c.height=320
+  const g=c.getContext('2d')
+  g.fillStyle='#ffeac2';g.fillRect(0,0,480,320)
+  g.strokeStyle='#513944';g.lineWidth=3;g.strokeRect(4,4,472,312)
+  g.fillStyle='#ff8969'
+  g.beginPath();g.moveTo(300,160);g.lineTo(400,100);g.lineTo(400,220);g.closePath();g.fill();g.stroke()
+  g.beginPath();g.ellipse(210,160,120,74,0,0,7);g.fill();g.stroke()
+  for(const [x,y,r,color] of [[143,141,22,'white'],[136,141,10,'#163e54'],[240,160,7,'#ffeac2']]){
+   g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,7);g.fill()
+  }
+  return c.toDataURL().split(',')[1]
+ })
+ await page.setInputFiles('#photo',{name:'border.png',mimeType:'image/png',buffer:Buffer.from(difficult,'base64')})
+ await page.waitForSelector('#empty')
+ assert(await disabled('#release'))
+ await click('#fix')
+ assert(await page.locator('#trace').evaluate(b=>b===document.activeElement))
+ const cdp=await page.context().newCDPSession(page)
+ async function stroke(points,touch=false,cancel=false){
+  await page.locator('#cutout').scrollIntoViewIfNeeded()
+  const r=await box('#cutout')
+  const send=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints})
+  for(const [i,[u,v]] of points.entries()){
+   const x=r.x+r.width*u,y=r.y+r.height*v
+   if(touch)await send(i?'touchMove':'touchStart',[{x,y}])
+   else{
+    await page.mouse.move(x,y)
+    if(!i)await page.mouse.down()
+   }
+  }
+  if(touch)await send(cancel?'touchCancel':'touchEnd',[])
+  else await page.mouse.up()
+ }
+ const loop=[[.16,.5],[.21,.32],[.33,.22],[.52,.22],[.66,.33],[.82,.27],[.82,.73],[.66,.67],[.52,.78],[.33,.78],[.21,.68]]
+ await view(320,660);await targets()
+ for(const name of ['Cut out','Eraser','Restore'])assert(await page.getByRole('button',{name,exact:true}).isVisible())
+ await view(390,844);await targets()
+ await stroke(loop,true,true)
+ assert(await disabled('#apply'))
+ await stroke(loop,true)
+ await shot('trace')
+ await click('#apply')
+ assert.equal(await alpha('#cutout',.2,.25),0)
+ assert.equal(await center(),255)
+ assert(await disabled('#turn'))
+ await click('#undo')
+ assert(!await disabled('#turn'))
+ await view(1280,860)
+ // Crop a symmetric but wider frame and check the source center stays aligned.
+ await openFraming()
+ const photo=await box('#original')
+ await page.mouse.move(photo.x+photo.width*.05,photo.y+photo.height*.12)
+ await page.mouse.down()
+ await page.mouse.move(photo.x+photo.width*.95,photo.y+photo.height*.88)
+ await page.mouse.up()
+ const croppedLoop=[[.125,.5],[.18,.29],[.32,.16],[.54,.16],[.69,.33],[.89,.18],[.89,.82],[.69,.67],[.54,.84],[.32,.84],[.18,.71]]
+ await click('#trace');await stroke(croppedLoop);await click('#apply')
+ const selected=await pixels('#cutout')
+ await click('#trace');await stroke([[.5,.5],[.51,.5],[.51,.51]])
+ await click('#apply')
+ assert.match(await page.innerText('#guide'),/bigger/)
+ await click('#cancel')
+ assert.equal(await pixels('#cutout'),selected)
+ await click('#trace');await stroke(loop);await page.keyboard.press('Escape')
+ assert.equal(await pixels('#cutout'),selected)
+ await stroke([[.5,.5],[.6,.5]],true,true)
+ assert.equal(await pixels('#cutout'),selected)
+ await page.locator('#size').press('Home')
+ await page.locator('#size').press('PageUp')
+ await page.locator('#size').press('PageUp')
+ await page.locator('#cutout').hover()
+ await shot('manual')
+ await stroke([[.5,.5]])
+ assert.equal(await center(),0)
+ await view(844,390);await targets()
+ await click('#restore');await tap(.5,.5)
+ assert.equal(await center(),255)
+ await click('#undo');assert.equal(await center(),0)
+ await click('#done');await click('#pick-fish');await click('#face-left');await click('#save')
+ await page.waitForSelector('.saved canvas',{state:'attached'})
+ await page.reload();await gallery();await page.waitForSelector('.saved canvas')
+ assert.equal(await alpha('.saved canvas',.5,.5),0)
+ assert.equal(await alpha('.saved canvas',.04,.05),0)
+ assert.equal(await alpha('.saved canvas',.33,.5),255)
+ assert(await page.locator('.saved canvas').evaluate(c=>Math.abs(c.width-330)<=3&&Math.abs(c.height-179)<=3))
+ assert.deepEqual(await page.locator('.saved canvas').evaluate(c=>[...c.getContext('2d').getImageData(58,70,1,1).data]),[22,62,84,255])
+ await page.evaluate(()=>{window.originalRandom=Math.random;Math.random=()=>.99})
+ await click('.again')
+ await page.evaluate(()=>Math.random=window.originalRandom)
+ assert.match(await face(),/scaleX\(-1\)/)
+ await clearTank();await gallery();dialog(true);await click('#forget')
+ await page.waitForSelector('.saved',{state:'detached'});await back()
+ console.log('PASS failed photo rescue, touch and mouse trace, crop, cancel, eraser, restore, undo, saved shape and heading')
  await page.emulateMedia({reducedMotion:'reduce'})
  await click('#sample')
  await targets()
@@ -205,10 +314,14 @@ const assert=require('node:assert/strict')
   if(await page.isVisible('#studio'))await back()
   const png=await page.evaluate(kind=>{
    const c=document.createElement('canvas')
-   c.width=1800;c.height=1200
+   c.width=kind==='flecks'?300:1800;c.height=kind==='flecks'?200:1200
    const g=c.getContext('2d')
    if(kind!=='alpha'){g.fillStyle='#ffffff';g.fillRect(0,0,1800,1200)}
-   if(kind!=='blank'){
+   if(kind==='flecks'){
+    g.fillStyle='#bd5269';g.fillRect(110,60,80,80)
+    g.fillStyle='#dedede';g.fillRect(49,99,2,2)
+    g.fillStyle='#173f54';g.fillRect(249,99,2,2)
+   }else if(kind!=='blank'){
     g.fillStyle=kind==='alpha'?'white':'#bd5269'
     g.fillRect(450,300,900,600)
    }
@@ -219,22 +332,45 @@ const assert=require('node:assert/strict')
  }
  await upload('blank')
  assert(await disabled('#release'))
+ await click('#fix')
+ await stroke(loop);await click('#apply')
+ assert.equal(await center(),255)
+ dialog(true);await click('#reset')
+ assert.equal(await center(),0)
+ await click('#done')
+ await upload('flecks');await click('#fix')
+ const speckled=await pixels('#cutout')
+ await click('#flecks')
+ assert.equal(await alpha('#cutout',.194,.5),0)
+ assert(await alpha('#cutout',.806,.5)>200)
+ await click('#undo');assert.equal(await pixels('#cutout'),speckled)
+ await click('#done')
  await upload('alpha')
  assert(await disabled('#threshold'))
  assert.equal(await center(),255)
+ await click('#fix');await openFraming();await click('#turn');await click('#trace');assert(await page.isHidden('#rotate-toggle'))
+ await stroke([[.1,.05],[.9,.05],[.9,.95],[.1,.95]],true)
+ await click('#apply')
+ assert.equal(await center(),255)
+ assert.equal(await alpha('#cutout',.5,.15),0)
+ await click('#restore');await tap(.05,.5)
+ assert.equal(await alpha('#cutout',.3,.5),0)
+ dialog(true);await click('#reset');await click('#done')
  await upload('color')
- await click('#face-right');await click('#fix')
+ assert.equal(await count('#animals [aria-pressed=true]'),0)
+ assert(await page.isHidden('#facing')&&await disabled('#release'))
+ await click('#pick-fish');await click('#face-right');await click('#fix')
  assert(!await disabled('#threshold'))
  await page.locator('#threshold').press('ArrowLeft')
  await page.waitForFunction(()=>document.querySelector('#thresholdValue').value==='54')
- await click('#turn')
+ await openFraming();await click('#turn')
  await page.locator('#angle').press('ArrowRight')
  await page.waitForTimeout(120)
  assert.equal(await page.locator('#degrees').textContent(),'1°')
  await click('#done')
  assert(await disabled('#release')&&await disabled('#save'))
  await back();await click('#sample')
- await upload('color');await click('#fix')
+ await upload('color');await click('#fix');await openFraming()
  await page.locator('#original').scrollIntoViewIfNeeded()
  const r=await box('#original')
  await page.mouse.move(r.x+r.width*.17,r.y+r.height*.15)
@@ -242,7 +378,7 @@ const assert=require('node:assert/strict')
  await page.mouse.move(r.x+r.width*.83,r.y+r.height*.85,{steps:8})
  await page.mouse.up()
  assert.equal(await alpha('#cutout',.2,.5),255)
- await click('#done');await click('#face-right')
+ await click('#done');await click('#pick-fish');await click('#face-right')
  await click('#save')
  await page.waitForSelector('.again',{state:'attached'})
  await click('#save')
@@ -253,6 +389,109 @@ const assert=require('node:assert/strict')
  dialog(true);await click('#forget')
  await page.waitForSelector('.saved',{state:'detached'});await back()
  console.log('PASS blank/transparent/color upload, rotation, crop, release, clear confirmation')
+ // Fresh curved drawings, unrelated to the polygon suite and UI icons.
+ // Each upload has the same filename and goes through paper removal.
+ await page.reload()
+ await page.emulateMedia({reducedMotion:'no-preference'})
+ await view(390,844)
+ const animals=[
+  ['fish','#ffb83c','M25 52L6 31Q13 48 5 72L26 59C53 95 98 69 95 51S51 17 25 52Z',79,47,.05],
+  ['octopus','#ea89eb','M30 54C-2 -6 105 -10 71 55Q85 80 94 57Q103 89 71 72Q85 99 60 85L55 69Q53 107 41 84L40 70Q21 102 23 78L30 67Q-2 91 5 58Q16 76 30 54Z',40,37,.09],
+  ['shark','#91c3ff','M24 49L5 33L11 52L4 67L23 55Q54 62 50 60L47 69L63 60Q94 58 97 50Q88 42 64 41L51 24L50 41Z',82,48,.52],
+  ['turtle','#72de93','M20 49Q1 18 35 34Q48 29 54 34Q84 4 67 42L75 46C105 26 103 75 76 58L68 61Q86 97 54 70Q39 74 34 69Q5 86 21 59Q15 55 20 49Z',87,49,.91],
+  ['jellyfish','#ffa4c4','M12 46C13 -10 89 -4 89 47L77 47Q69 66 78 85L71 87Q60 67 70 48L56 49Q47 68 55 96L46 94Q38 66 48 48L33 48Q23 63 31 82L23 85Q14 70 25 47Z',38,30,.98],
+  ['starfish','#ff845c','M45 34Q58 -19 63 35Q119 38 73 57Q87 111 51 75Q1 107 30 54Q-18 21 45 34Z',41,46,.46]
+ ]
+ const guesses=[]
+ for(const [id,color,path,ex,ey,x] of animals){
+  const png=await page.evaluate(([id,color,path,x,y])=>{
+   const canvas=document.createElement('canvas')
+   canvas.width=canvas.height=360
+   const g=canvas.getContext('2d')
+   g.fillStyle='#fffaf1';g.fillRect(0,0,360,360)
+   g.translate(15,15);g.scale(3.3,3.3)
+   if(id==='shark'){g.translate(100,0);g.scale(-1,1)}
+   g.strokeStyle='#393357';g.lineJoin=g.lineCap='round';g.lineWidth=2.2
+   g.fillStyle=color
+   const body=new Path2D(path)
+   g.fill(body);g.stroke(body)
+   if(id==='turtle'){g.beginPath();g.ellipse(44,52,21,16,0,0,7);g.fillStyle='#19b5a2';g.fill();g.stroke()}
+   if(id==='fish'){g.strokeStyle='#eb734b';g.lineWidth=4;g.stroke(new Path2D('M45 39Q38 54 46 68 M58 35Q48 54 58 73'));g.strokeStyle='#393357'}
+   const pair=x<50
+   for(const u of pair?[x,x+20]:[x]){
+    g.beginPath();g.arc(u,y,3,0,7);g.fillStyle=g.strokeStyle;g.fill()
+    g.beginPath();g.arc(u+.7,y-1,1,0,7);g.fillStyle='white';g.fill()
+   }
+   g.lineWidth=1.6;g.beginPath()
+   g.arc(x+(pair?10:4),y+(pair?4:5),pair?5:3,.3,2.9);g.stroke()
+   return canvas.toDataURL().split(',')[1]
+  },[id,color,path,ex,ey])
+  await page.setInputFiles('#photo',{name:'drawing.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
+  await page.waitForSelector('#species:visible')
+  const guess=await page.evaluate(()=>document.querySelector('#animals [aria-pressed=true]')?.id.slice(5)||null)
+  guesses.push([id,guess])
+  if(id==='fish'){
+   assert.equal(guess,'fish')
+   await page.tap('#fix');await openFraming();await click('#turn');await click('#done')
+   assert.equal(await count('#animals [aria-pressed=true]'),0,'reconsider rotated silhouette')
+   await page.tap('#fix');await openFraming();for(let i=0;i<3;i++)await click('#turn')
+   await click('#done')
+   assert.equal(await page.getAttribute('#pick-fish','aria-pressed'),'true')
+   await page.tap('#pick-starfish')
+   assert(await page.isHidden('#facing')&&!await disabled('#release'))
+   await page.tap('#fix');await tap(.5,.5);await click('#undo');await click('#done')
+   assert.equal(await page.getAttribute('#pick-starfish','aria-pressed'),'true')
+  }
+  if(id==='jellyfish'){
+   await shot('picker-mobile');await view(1280,860);await shot('picker-desktop');await view(390,844)
+  }
+  await page.tap('#pick-'+id)
+  const faces=['fish','shark','turtle'].includes(id)
+  assert.equal(await page.isVisible('#facing'),faces)
+  assert.equal(await disabled('#release'),faces)
+  if(faces)await page.tap(id==='shark'?'#face-left':'#face-right')
+  if(id==='shark'||id==='jellyfish'){
+   await page.tap('#save')
+   await page.waitForFunction(()=>document.querySelector('#save span').textContent.includes('Saved'))
+  }
+  await page.evaluate(x=>{window.originalRandom=Math.random;Math.random=()=>x},x)
+  await page.tap('#release')
+  await page.evaluate(()=>Math.random=window.originalRandom)
+  if(id==='fish')await click('#pause')
+  assert.equal(await count('.fish[data-species='+id+']'),1)
+ }
+ console.log('Independent uploads (expected, suggested)',guesses)
+ assert(guesses.every(([expected,actual])=>actual===null||actual===expected))
+ assert(guesses.filter(([expected,actual])=>expected===actual).length>=4)
+ await page.waitForTimeout(800)
+ await shot('mixed-mobile')
+ await view(1280,860);await shot('mixed-desktop')
+ for(let i=0;i<2;i++){await click('#sample');await click('#release')}
+ assert.equal(await count('.fish'),8)
+ await click('#manage');assert.equal(await count('[aria-label^=Flip]'),5);await back()
+ await click('#pause')
+ const jelly='.fish[data-species=jellyfish]'
+ const waveBefore=await pixels(jelly+' canvas')
+ await page.waitForTimeout(120)
+ assert.notEqual(await pixels(jelly+' canvas'),waveBefore)
+ assert.match(await page.getAttribute(jelly,'style'),/scaleX\(1\)/)
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await view(320,660)
+ const stillJelly=await pixels(jelly+' canvas')
+ await page.waitForTimeout(180)
+ assert.equal(await pixels(jelly+' canvas'),stillJelly)
+ await page.reload()
+ await gallery();await page.waitForSelector('.saved:nth-child(2) canvas')
+ await page.evaluate(()=>{Math.random=()=>.99})
+ await click('.saved:nth-child(2) .again')
+ assert.equal(await count('.fish[data-species=shark]'),1)
+ assert.match(await face(),/scaleX\(-1\)/)
+ await gallery();await click('.again')
+ assert.equal(await count(jelly),1)
+ await clearTank();await gallery();dialog(true);await click('#forget')
+ await page.waitForSelector('.saved',{state:'detached'});await back()
+ await view(1024,768)
+ console.log('PASS mixed animals, correction through cleanup, reduced motion, gallery type and heading')
  // Legacy galleries stored the PNG Blob directly, without a heading.
  await page.evaluate(async()=>{
   const {sample}=await import('./sample.mjs')
@@ -272,6 +511,7 @@ const assert=require('node:assert/strict')
  assert.equal(await count('.again'),24)
  await click('.again')
  assert.equal(await count('.fish'),1)
+ assert.equal(await count('.fish[data-species=fish]'),1)
  await click('#sample');await click('#save')
  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Could not save'))
  await back()

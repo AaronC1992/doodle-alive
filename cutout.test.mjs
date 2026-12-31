@@ -47,3 +47,92 @@ test('brush stroke, hidden RGB removed, restore and undo snapshot',()=>{
  assert.deepEqual(m,initial)
  m.set(undone);assert.equal(m[8*32+16],0)
 })
+
+// Fixed seed so changes in paper leakage and lost strokes are reproducible.
+function desk(w,h,marks){
+ const data=image(w,h),truth=new Uint8Array(w*h)
+ let seed=721
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const u=x/w,v=y/h
+  const light=1-.14*u-.34*Math.exp(-(((u-.4)/.14)**2))-.07*v
+  const grain=((seed=Math.imul(seed,1664525)+1013904223>>>0)%9)-4
+  const rgb=[250,218,167].map(c=>c*light+grain)
+  if(marks&&u>.1&&u<.9){
+   if(y===Math.floor(h*.33)){truth[y*w+x]=1;rgb.forEach((c,i)=>rgb[i]=c-18)}
+   if(Math.abs(y-Math.floor(h*.68))<=1){truth[y*w+x]=1;rgb[1]-=21}
+  }
+  paint(data,w,x,y,[...rgb,255])
+ }
+ return {data,truth}
+}
+for(const marks of [false,true])test('warm grainy shadow, '+(marks?'pencil and pale crayon':'blank'),t=>{
+ const w=360,h=216,{data,truth}=desk(w,h,marks)
+ const mask=paperMask(data,w,h)
+ let lost=0,leaks=0
+ for(let i=0;i<mask.length;i++){
+  if(truth[i]&&!mask[i])lost++
+  if(!truth[i]&&mask[i])leaks++
+ }
+ t.diagnostic(JSON.stringify({lost,leaks,ink:truth.reduce((a,b)=>a+b)}))
+ assert.equal(leaks,0);assert.equal(lost,0)
+})
+test('1024px mask benchmark',t=>{
+ const {data}=desk(1024,1024,true),start=performance.now()
+ const mask=paperMask(data,1024,1024)
+ t.diagnostic('1024 square mask '+Math.round(performance.now()-start)+' ms')
+ assert.equal(mask[337*1024+512],1)
+})
+
+import {tinyFlecks} from './cutout.mjs'
+test('optional cleanup removes only compact faint islands, leaving distant ink, thin strokes and white eye',()=>{
+ const w=150,h=90,a=image(w,h)
+ for(let y=25;y<=55;y++)for(let x=20;x<=50;x++)
+  if(x===20||x===50||y===25||y===55)paint(a,w,x,y)
+ const grey=[224,224,224,255]
+ for(let x=70;x<=73;x++)paint(a,w,x,50,grey)
+ for(const [x,y] of [[90,15],[91,15],[90,16],[91,16],[66,80]])paint(a,w,x,y,grey)
+ paint(a,w,130,70)
+ paint(a,w,133,73,[255,225,255,255])
+ const mask=paperMask(a,w,h),original=mask.slice()
+ const ids=tinyFlecks(a,w,h,mask)
+ assert.equal(ids.length,5)
+ for(const i of ids)mask[i]=0
+ assert.equal(mask[15*w+90],0);assert.equal(mask[80*w+66],0)
+ for(const [x,y] of [[130,70],[133,73],[72,50],[35,40]])assert.equal(mask[y*w+x],1)
+ assert.equal(original[15*w+90],1)
+})
+test('cropped tilted paper ignores transparent corners and retains diagonal enclosed white',()=>{
+ const w=101,h=85,a=image(w,h,[0,0,0,0])
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const d=Math.abs(x-50)+Math.abs(y-42)
+  if(d<65)paint(a,w,x,y,d===18?[30,60,90,255]:[245,232,219,255])
+ }
+ const mask=paperMask(a,w,h,55,false)
+ const p=trim(a,w,h,mask)
+ assert.deepEqual([p.width,p.height],[37,37])
+ assert.equal(mask[0],0);assert.equal(mask[42*w+50],1)
+ assert.deepEqual([...p.data.slice(72,76)],[30,60,90,255])
+})
+
+test('warm paper under a neutral shadow with faint diagonal pencil',()=>{
+ const w=360,h=216,a=image(w,h)
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const shadow=80*Math.exp(-(((x-170)/60)**2))
+  const d=shadow+(x===y?18:0)
+  paint(a,w,x,y,[250-d,218-d,167-d,255])
+ }
+ const mask=paperMask(a,w,h)
+ assert.equal(mask.reduce((a,b)=>a+b),h)
+ for(let y=0;y<h;y++)assert.equal(mask[y*w+y],1)
+})
+
+test('isolated weak edge bumps drop out without breaking a faint extension or bridge',()=>{
+ const w=80,h=50,a=image(w,h),pencil=[237,237,237,255]
+ for(let x=10;x<70;x++)paint(a,w,x,25)
+ for(let x=15;x<65;x+=5)paint(a,w,x,24,pencil)
+ paint(a,w,32,25,pencil)
+ for(let x=70;x<76;x++)paint(a,w,x,25,pencil)
+ const mask=paperMask(a,w,h)
+ assert.equal(mask.reduce((a,b)=>a+b),66)
+ for(let x=10;x<76;x++)assert.equal(mask[25*w+x],1)
+})

@@ -1,13 +1,25 @@
-import {paperMask,hasAlpha,trim,brush} from './cutout.mjs'
+import {paperMask,hasAlpha,trim,brush,tinyFlecks} from './cutout.mjs'
 import {sample} from './sample.mjs'
 import {aquarium} from './tank.mjs'
 import {collection} from './collection.mjs'
+import {names,directional,recognize} from './species.mjs'
 
 const $=id=>document.getElementById(id)
 const original=$('original'),cutout=$('cutout'),threshold=$('threshold'),angle=$('angle')
 const studio=$('studio')
 const status=message=>$(studio.open?'status':'notice').textContent=message
+function closeFraming(){
+ $('rotate-options').hidden=true
+ $('rotate-toggle').setAttribute('aria-expanded','false')
+}
+$('rotate-toggle').onclick=()=>{
+ const open=$('rotate-options').hidden
+ $('rotate-options').hidden=!open
+ $('rotate-toggle').setAttribute('aria-expanded',String(open))
+ controls()
+}
 function edit(active){
+ closeFraming()
  studio.classList.toggle('editing',active)
  $('framing').hidden=$('adjust').hidden=$('done').hidden=!active
  $('title').textContent=active?'Fix picture':'Ready to swim?'
@@ -15,26 +27,50 @@ function edit(active){
 }
 for(const button of document.querySelectorAll('.back'))button.onclick=()=>{
  const dialog=button.closest('dialog')
- if(dialog===studio&&studio.classList.contains('editing'))$('done').click()
+ if(dialog===studio&&studio.classList.contains('editing')){
+  if(gesture)endGesture(false)
+  else if(tracing())$('cancel').click()
+  else $('done').click()
+ }
  else dialog.close()
 }
 $('fix').onclick=()=>{
  edit(true)
- if(prepared)status('')
- $(dirty?'erase':'angle').focus({preventScroll:true})
+ status('')
+ choose(prepared||dirty?'erase':'trace')
+ $(mode).focus({preventScroll:true})
 }
-$('done').onclick=()=>{edit(false);$('fix').focus();controls()}
+$('done').onclick=()=>{
+ if(gesture)endGesture(false)
+ indicator(null);edit(false);$('fix').focus();controls()
+}
 $('collection').onclick=()=>$('library').showModal()
 $('manage').onclick=()=>$('school').showModal()
 $('pick').onclick=()=>$('photo').click()
 $('snap').onclick=()=>$('camera').click()
 studio.oncancel=e=>{
- if(studio.classList.contains('editing')){e.preventDefault();$('done').click()}
+ if(studio.classList.contains('editing')){
+  e.preventDefault()
+  studio.querySelector('.back').click()
+ }
 }
 const tank=aquarium($,status)
 const library=collection($,tank)
 let source,rotated,crop,transparent,turns,raw,preview,display,mask,initial,prepared
-let history=[],dirty=false,mode=0,gesture,request=0,loadId=0,heading=null
+let history=[],dirty=false,mode='erase',gesture,request=0,loadId=0,heading=null
+let species=null,chosen=false
+const canPlay=()=>!!prepared&&!!species&&(!directional(species)||heading!==null)
+for(const [id,label] of Object.entries(names)){
+ const button=document.createElement('button')
+ button.id='pick-'+id
+ button.innerHTML='<svg aria-hidden="true"><use href="#art-'+id+'"/></svg>'+label
+ button.onclick=()=>{
+  chosen=true;species=id
+  $('save').querySelector('span').textContent='Save'
+  status('');controls()
+ }
+ $('animals').append(button)
+}
 
 function canvas(w,h){
  const c=document.createElement('canvas')
@@ -53,9 +89,12 @@ function show(target,image){
 }
 function point(event,target,image){
  const rect=target.getBoundingClientRect(),{x,y,scale}=fit(target,image)
+ const u=((event.clientX-rect.left)*target.width/rect.width-x)/scale
+ const v=((event.clientY-rect.top)*target.height/rect.height-y)/scale
  return {
-  x:Math.max(0,Math.min(image.width,Math.round(((event.clientX-rect.left)*target.width/rect.width-x)/scale))),
-  y:Math.max(0,Math.min(image.height,Math.round(((event.clientY-rect.top)*target.height/rect.height-y)/scale)))
+  x:Math.max(0,Math.min(image.width,Math.round(u))),
+  y:Math.max(0,Math.min(image.height,Math.round(v))),
+  outside:u<0||v<0||u>image.width||v>image.height
  }
 }
 function frame(box){
@@ -83,50 +122,68 @@ function rotate(){
  frame();prepare()
 }
 function controls(){
- for(const id of ['angle','turn','full'])$(id).disabled=dirty
- threshold.disabled=dirty||transparent
+ const locked=dirty||!!gesture||tracing()
+ for(const id of ['angle','turn','full'])$(id).disabled=locked
+ for(const id of ['erase','restore','trace','cancel','size','flecks'])$(id).disabled=!!gesture
+ threshold.disabled=locked||transparent
+ $('done').disabled=tracing()||!!gesture
+ $('apply').disabled=!!gesture||path.length<3
  $('undo').disabled=!!gesture||!history.length
- $('reset').disabled=!!gesture||!dirty
- original.classList.toggle('active',!dirty)
- cutout.classList.toggle('active',!!initial)
- $('lock').textContent=dirty?'Reset edits to unlock the photo and paper slider.':'Brush on the checks. Edits lock the frame and paper slider until reset.'
- $('facing').hidden=!prepared
- if(prepared&&heading===null&&!studio.classList.contains('editing'))status('Tap the matching fish.')
+ $('reset').disabled=!!gesture||!history.length
+ $('rotate-toggle').disabled=!!gesture
+ original.classList.toggle('active',!locked&&!$('rotate-options').hidden)
+ cutout.classList.add('active')
+ $('lock').textContent=dirty?'Reset edits to unlock framing.':''
+ $('empty').hidden=!!prepared||studio.classList.contains('editing')
+ $('species').hidden=!prepared
+ $('facing').hidden=!prepared||!directional(species)
+ const prompt=!species?'Who did you draw?':chosen?'Your pick · '+names[species]:
+  'Is it '+(species==='octopus'?'an ':'a ')+names[species].toLowerCase()+'?'
+ if($('guess').textContent!==prompt)$('guess').textContent=prompt
+ for(const id of Object.keys(names))$('pick-'+id).setAttribute('aria-pressed',id===species)
+ for(const icon of studio.querySelectorAll('#facing use,#release svg:first-child use'))
+  icon.setAttribute('href',species?'#art-'+species:'#guppy')
  if(studio.open){
   if(document.querySelectorAll('.fish').length>=8)status('Tank full! Remove a swimmer to make room.')
   else if($('status').textContent.startsWith('Tank full'))status('')
  }
  $('face-left').setAttribute('aria-pressed',heading===-1)
  $('face-right').setAttribute('aria-pressed',heading===1)
- $('save').disabled=!prepared||heading===null||library.busy
- tank.ready(!!prepared&&heading!==null)
+ $('save').disabled=!canPlay()||library.busy
+ tank.ready(canPlay())
 }
-function paint(){
- for(let j=0;j<mask.length;j++){
+function paint(bounds){
+ const {width:w,height:h}=raw
+ const x=Math.max(0,bounds?.left??0),y=Math.max(0,bounds?.top??0)
+ const right=Math.min(w,(bounds?.right??w)+1),bottom=Math.min(h,(bounds?.bottom??h)+1)
+ for(let row=y;row<bottom;row++)for(let j=row*w+x;j<row*w+right;j++){
   const p=j*4+3
   display.data[p]=mask[j]?raw.data[p]:0
  }
- preview.getContext('2d').putImageData(display,0,0)
+ preview.getContext('2d').putImageData(display,0,0,x,y,right-x,bottom-y)
  show(cutout,preview)
 }
 function finish(){
  $('save').querySelector('span').textContent='Save'
  const result=trim(raw.data,raw.width,raw.height,mask)
  prepared=null
- if(result && (transparent||result.coverage<=.94)){
+ if(!chosen)species=null
+ if(result && (transparent||dirty||result.coverage<=.94)){
+  if(!chosen)species=recognize(result)
   prepared=canvas(result.width,result.height)
   prepared.getContext('2d').putImageData(new ImageData(result.data,result.width,result.height),0,0)
  }
- if(!dirty)initial=prepared?mask.slice():null
- $('editor').hidden=!initial
- $('empty').hidden=!!initial
- if(!initial)cutout.getContext('2d').clearRect(0,0,cutout.width,cutout.height)
- status(!prepared?(dirty?'Try Undo or Restore.':'No clear drawing yet. Crop closer, move the slider or try brighter light.'):
+ if(!dirty)initial=mask.slice()
+ flecks=!transparent&&!dirty&&prepared?tinyFlecks(raw.data,raw.width,raw.height,mask):[]
+ $('flecks').hidden=!flecks.length||flecks.length>=Math.round(result.coverage*mask.length)
+ status(!prepared?(dirty?'Try Undo or Restore.':studio.classList.contains('editing')?'':'Use Cut out in Fix picture to trace your drawing.'):
   !transparent&&result.coverage>.72?'Check for leftover paper before saving.':'')
  controls()
 }
 function prepare(){
  if(dirty)return
+ // Even a fully restored stroke has history. It belongs to the old frame.
+ history=[]
  const {x,y,w,h}=crop||{x:0,y:0,w:rotated.width,h:rotated.height}
  raw=rotated.getContext('2d').getImageData(x,y,w,h)
  display=new ImageData(raw.data.slice(),w,h)
@@ -140,24 +197,120 @@ function schedule(fn){
  cancelAnimationFrame(request)
  request=requestAnimationFrame(()=>{request=0;fn()})
 }
-angle.oninput=()=>schedule(rotate)
-threshold.oninput=()=>schedule(prepare)
+// Recompute after a brief pause or on release, not for every slider tick.
+for(const [slider,update] of [[angle,rotate],[threshold,prepare]]){
+ let timer
+ function flush(){
+  if(!timer)return
+  clearTimeout(timer);timer=null
+  if(!slider.disabled)update()
+ }
+ slider.oninput=()=>{
+  clearTimeout(timer)
+  timer=setTimeout(flush,100)
+  if(slider===angle)$('degrees').value=angle.value+'°'
+  else $('thresholdValue').value=threshold.value
+ }
+ slider.onchange=flush
+}
 $('turn').onclick=()=>{turns=(turns+1)%4;heading=null;rotate()}
 $('full').onclick=()=>{crop=null;frame();prepare()}
-$('size').oninput=()=>$('diameter').value=$('size').value
-for(const id of ['erase','restore'])$(id).onclick=()=>{
- mode=+(id==='restore')
- for(const key of ['erase','restore'])$(key).setAttribute('aria-pressed',key===id)
+const ring=$('ring')
+let path=[],manual=false,flecks=[]
+const tracing=()=>mode==='trace'
+function indicator(p){
+ ring.hidden=!p||tracing()||!studio.classList.contains('editing')
+ if(ring.hidden)return
+ const {x,y,scale}=fit(cutout,preview)
+ ring.style.width=$('size').value+'px'
+ ring.style.left=(x+p.x*scale)/cutout.width*100+'%'
+ ring.style.top=(y+p.y*scale)/cutout.height*100+'%'
+}
+$('size').oninput=()=>{
+ $('diameter').value=$('size').value
+ indicator({x:raw.width/2,y:raw.height/2})
+}
+$('size').onblur=()=>indicator(null)
+cutout.onpointerleave=()=>indicator(null)
+
+function choose(id){
+ mode=id;path=[];indicator(null)
+ if(tracing())closeFraming()
+ for(const key of ['trace','erase','restore'])$(key).setAttribute('aria-pressed',key===id)
+ studio.classList.toggle('tracing',tracing())
+ $('tracing').hidden=!tracing()
+ $('editor').hidden=tracing()
+ $('guide').textContent=tracing()?'Trace around your drawing. Finish joins the ends.':
+  id==='erase'?'Tap or drag to erase paper.':'Paint back parts of the photo.'
+ cutout.setAttribute('aria-label',tracing()?'Source photo for freehand cutout':'Cutout preview')
+ controls()
+ if(tracing())drawTrace()
+ else show(cutout,preview)
+}
+for(const id of ['erase','restore','trace'])$(id).onclick=()=>{if(id!==mode)choose(id)}
+$('cancel').onclick=()=>{choose('erase');$('trace').focus({preventScroll:true})}
+
+// The trace lives in the current raw frame, independent of display scaling.
+// Only Finish rasterizes it at working resolution. Never sample the preview.
+function outline(g){
+ g.moveTo(path[0].x,path[0].y)
+ for(let i=1;i<path.length;i++)g.lineTo(path[i].x,path[i].y)
+ g.closePath()
+}
+function drawTrace(){
+ const g=cutout.getContext('2d'),{x,y,scale}=fit(cutout,raw)
+ g.clearRect(0,0,cutout.width,cutout.height)
+ g.save();g.translate(x,y);g.scale(scale,scale)
+ g.drawImage(rotated,crop?.x||0,crop?.y||0,raw.width,raw.height,0,0,raw.width,raw.height)
+ if(path.length){
+  const unit=cutout.width/cutout.clientWidth/scale
+  g.beginPath();g.rect(0,0,raw.width,raw.height);outline(g)
+  g.fillStyle='#092d51a6';g.fill('evenodd')
+  g.beginPath();outline(g);g.lineJoin='round'
+  g.lineWidth=4*unit;g.strokeStyle='#163e54';g.stroke()
+  g.lineWidth=2*unit;g.setLineDash([6*unit,3*unit]);g.strokeStyle='#ffda63';g.stroke()
+  g.beginPath();g.arc(path[0].x,path[0].y,5*unit,0,Math.PI*2)
+  g.fillStyle='#ffda63';g.fill()
+ }
+ g.restore()
+}
+function remember(previous){
+ history.push({mask:previous,manual})
+ if(history.length>12)history.shift()
+ dirty=true
+}
+$('apply').onclick=()=>{
+ const {width:w,height:h}=raw
+ const g=canvas(w,h).getContext('2d')
+ g.beginPath();outline(g);g.fill('evenodd')
+ const pixels=g.getImageData(0,0,w,h).data,next=new Uint8Array(w*h)
+ let count=0
+ for(let i=0;i<next.length;i++)if(pixels[i*4+3]>=128&&raw.data[i*4+3]){
+  next[i]=1;count++
+ }
+ const scale=fit(cutout,raw).scale*cutout.clientWidth/cutout.width
+ if(count<Math.max(4,w*h*.0002,64/(scale*scale))){
+  $('guide').textContent='Trace a bigger loop around the drawing.'
+  return
+ }
+ remember(mask);mask=next;manual=true
+ paint();choose('erase');finish();$('erase').focus({preventScroll:true})
+}
+$('flecks').onclick=()=>{
+ remember(mask.slice())
+ for(const i of flecks)mask[i]=0
+ paint();finish()
+ $('undo').focus({preventScroll:true})
 }
 $('undo').onclick=()=>{
- mask=history.pop()
- dirty=mask.some((v,i)=>v!==initial[i])
- if(!dirty)history=[]
+ const last=history.pop()
+ mask=last.mask;manual=last.manual
+ dirty=manual||mask.some((v,i)=>v!==initial[i])
  paint();finish()
 }
 $('reset').onclick=()=>{
- if(!confirm('Discard all brush edits and unlock the frame?'))return
- history=[];dirty=false;mask=initial.slice();paint();finish()
+ if(!confirm('Discard all cuts and brush edits and unlock the frame?'))return
+ history=[];dirty=manual=false;mask=initial.slice();paint();finish()
 }
 function move(e){
  if(!gesture||gesture.id!==e.pointerId)return
@@ -168,45 +321,82 @@ function move(e){
   frame(gesture.box)
  }else{
   const p=point(e,target,preview)
-  const r=+$('size').value*cutout.width/cutout.getBoundingClientRect().width/fit(cutout,preview).scale/2
-  brush(mask,raw.width,raw.height,last,p,r,mode)
+  if(tracing()){
+   if(p.x!==last.x||p.y!==last.y)path.push(p)
+   schedule(drawTrace)
+  }else{
+   indicator(p)
+   const r=+$('size').value*cutout.width/cutout.clientWidth/fit(cutout,preview).scale/2
+   brush(mask,raw.width,raw.height,last,p,r,+(mode==='restore'))
+   const b=gesture.bounds
+   b.left=Math.min(b.left,Math.floor(Math.min(last.x,p.x)-r))
+   b.right=Math.max(b.right,Math.ceil(Math.max(last.x,p.x)+r))
+   b.top=Math.min(b.top,Math.floor(Math.min(last.y,p.y)-r))
+   b.bottom=Math.max(b.bottom,Math.ceil(Math.max(last.y,p.y)+r))
+   schedule(()=>{
+    paint(b)
+    gesture.bounds={left:p.x,right:p.x,top:p.y,bottom:p.y}
+   })
+  }
   gesture.last=p
-  schedule(paint)
+ }
+}
+function endGesture(commit){
+ const {target,box,previous}=gesture
+ gesture=null;cancelAnimationFrame(request);request=0;indicator(null)
+ if(target===original){
+  if(commit&&box?.w>=4&&box.h>=4)crop=box
+  frame(crop);prepare()
+ }else if(tracing()){
+  if(!commit)path=[]
+  drawTrace();controls()
+ }else{
+  if(!commit)mask=previous
+  else if(mask.some((v,i)=>v!==previous[i]))remember(previous)
+  paint();finish()
  }
 }
 for(const target of [original,cutout]){
  target.onpointerdown=e=>{
-  if(!studio.classList.contains("editing")||gesture||e.button!==0||request||!target.classList.contains('active'))return
+  if(!studio.classList.contains('editing')||gesture||e.button!==0||request||!target.classList.contains('active'))return
   const start=point(e,target,target===original?rotated:preview)
+  if(target===cutout&&!tracing()&&start.outside)return
   target.setPointerCapture(e.pointerId)
   gesture={target,start,last:start,id:e.pointerId}
   if(target===cutout){
-   gesture.previous=mask.slice();gesture.wasDirty=dirty
-   dirty=true;prepared=null;controls();move(e)
+   if(tracing()){
+    path=[start]
+    $('guide').textContent='Trace around your drawing. Finish joins the ends.'
+   }
+   else{
+    gesture.previous=mask.slice()
+    gesture.bounds={left:start.x,right:start.x,top:start.y,bottom:start.y}
+   }
+   move(e)
+  }
+  controls()
+ }
+ target.onpointermove=e=>{
+  if(gesture)move(e)
+  else if(target===cutout&&e.pointerType!=='touch'){
+   const p=point(e,target,preview)
+   indicator(p.outside?null:p)
   }
  }
- target.onpointermove=move
  target.onpointerup=target.onpointercancel=target.onlostpointercapture=e=>{
   if(!gesture||gesture.id!==e.pointerId)return
-  if(e.type==='pointerup')move(e)
-  const {box,previous,wasDirty}=gesture;gesture=null
-  if(target===original){
-   if(e.type==='pointerup'&&box.w>=4&&box.h>=4)crop=box
-   frame(crop);prepare()
-  }else{
-   if(mask.some((v,i)=>v!==previous[i])){
-    history.push(previous)
-    if(history.length>12)history.shift()
-   }else dirty=wasDirty
-   cancelAnimationFrame(request);request=0;paint();finish()
-  }
+  const commit=e.type==='pointerup'
+  if(commit)move(e)
+  endGesture(commit)
+  if(commit&&target===cutout&&e.pointerType==='mouse')indicator(point(e,target,preview))
  }
 }
 
 function setSource(c,initialHeading=null){
- if(dirty&&!confirm('Replace this drawing and its brush edits? Saved drawings will stay.'))return
+ if(dirty&&!confirm('Replace this drawing and its edits? Saved drawings will stay.'))return
  cancelAnimationFrame(request);request=0;gesture=null
- source=c;heading=initialHeading;history=[];dirty=false;turns=0;angle.value=0;threshold.value=55
+ chosen=initialHeading!==null;species=chosen?'fish':null
+ source=c;heading=initialHeading;history=[];dirty=manual=false;turns=0;angle.value=0;threshold.value=55
  transparent=hasAlpha(c.getContext('2d').getImageData(0,0,c.width,c.height).data)
  $('help').textContent=transparent?'Using the clear background in your picture.':'Slide left for faint lines, right for shadows.'
  $('notice').textContent=''
@@ -214,9 +404,8 @@ function setSource(c,initialHeading=null){
  show($('resume').querySelector('canvas'),source)
  edit(false)
  studio.showModal()
- $('erase').click()
  original.width=720;original.height=480;cutout.width=720;cutout.height=440
- rotate()
+ rotate();choose('erase')
 }
 $('sample').onclick=()=>{loadId++;setSource(sample(),1)}
 async function loadFile(file){
@@ -247,9 +436,9 @@ for(const id of ['photo','camera'])$(id).onchange=e=>{
 }
 for(const [id,direction] of [['face-left',-1],['face-right',1]])$(id).onclick=()=>{heading=direction;status('');$('save').querySelector('span').textContent='Save';controls()}
 $('release').onclick=()=>{
- if(!prepared||heading===null)return
+ if(!canPlay())return
  studio.close()
- tank.add(prepared,heading)
+ tank.add(prepared,heading,species)
 }
 $('resume').onclick=()=>{
  loadId++
@@ -258,12 +447,12 @@ $('resume').onclick=()=>{
  controls()
 }
 $('save').onclick=async()=>{
- if(!prepared||heading===null)return
- const drawing=prepared,direction=heading
- const pending=library.save(drawing,direction)
+ if(!canPlay())return
+ const drawing=prepared,direction=heading,animal=species
+ const pending=library.save(drawing,direction,animal)
  controls()
  const message=await pending
- if(drawing===prepared&&direction===heading&&studio.open){
+ if(drawing===prepared&&direction===heading&&animal===species&&studio.open){
   status(message)
   if(message.startsWith('Saved'))$('save').querySelector('span').textContent='✓ Saved'
  }

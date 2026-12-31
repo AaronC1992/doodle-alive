@@ -16,6 +16,42 @@
  <path d="M81 50q5 7 10-1" fill="none"/>
 </g>
 <symbol id="guppy" viewBox="0 0 104 84"><use href="#minnow"/></symbol>
+<symbol id="art-fish" viewBox="0 0 104 84"><use href="#minnow"/></symbol>
+<g id="smile" fill="#163e54" stroke="none">
+ <circle cx="-13" r="4"/><circle cx="13" r="4"/>
+ <path d="M-5 4Q0 11 5 4" stroke="#163e54" stroke-width="3" fill="none"/>
+ <path d="M-21 6h6M15 6h6" stroke="#ff8592" stroke-width="5"/>
+</g>
+<symbol id="art-shark" viewBox="0 0 104 84">
+ <path fill="#72bdf9" d="M25 45Q12 24 4 24L10 47L5 65L26 54Q42 67 68 62Q95 60 101 43Q92 28 68 27Q56 9 42 7L44 30Z"/>
+ <path fill="#fffdf1" d="M26 54Q74 57 99 46Q85 77 26 54Z"/>
+ <path fill="#72bdf9" d="M63 53Q57 70 41 75L45 55"/>
+ <path d="M62 38l-2 8m-5-6-2 6m30 2q6 6 12-1"/>
+ <circle cx="78" cy="39" r="6" fill="white"/><circle cx="80" cy="39" r="3" fill="#163e54"/>
+</symbol>
+<symbol id="art-jellyfish" viewBox="0 0 104 84">
+ <path id="tendrils" d="M28 43q-13 15 1 23M44 43q-14 17 0 33M61 43q-11 18 1 29M77 43q-9 11 1 21" stroke-width="9"/>
+ <path d="M28 43q-13 15 1 23M44 43q-14 17 0 33M61 43q-11 18 1 29M77 43q-9 11 1 21" stroke="#f89ada" stroke-width="4"/>
+ <path fill="#ffa9df" d="M15 42C16-6 87-7 89 42Q83 56 71 46Q62 56 52 46Q42 56 33 46Q20 56 15 42Z"/>
+ <path d="M30 22q5-7 13-8" stroke="#fff4fc" stroke-width="5"/><use href="#smile" x="52" y="31"/>
+</symbol>
+<symbol id="art-octopus" viewBox="0 0 104 84">
+ <path fill="#bd99ff" d="M26 46C4-8 99-9 78 46Q88 58 92 45C99 36 106 63 85 64C93 77 73 81 66 65Q52 91 38 65C31 82 9 74 19 64C-2 63 4 35 12 46Q18 58 26 46Z"/>
+ <path d="M34 20q4-6 12-7" stroke="#f8eaff" stroke-width="5"/>
+ <use href="#smile" x="52" y="34"/><path d="M19 64q7-1 9-7m10 8 2-6m26 6-2-6m21 5q-6-1-9-7"/>
+</symbol>
+<symbol id="art-starfish" viewBox="0 0 104 84">
+ <path fill="#ff9866" d="M40 27Q52-20 64 27Q117 24 74 52Q93 98 52 68Q11 98 30 52Q-13 24 40 27Z"/>
+ <path d="M52 16v4M24 36l5 2m46 0 5-2M38 65l2-4m26 4-2-4" stroke="#ffda63" stroke-width="6"/>
+ <use href="#smile" x="52" y="43"/>
+</symbol>
+<symbol id="art-turtle" viewBox="0 0 104 84">
+ <path fill="#89e4bc" d="M22 43Q1 33 4 46L15 52Q-5 78 30 58L66 57Q97 59 100 35C102 17 80 15 72 34L64 43Z"/>
+ <path fill="#4ac49d" d="M11 49C16 7 63 6 70 48Q43 59 11 49Z"/>
+ <path d="M32 18L29 32L42 43L57 32L54 20M29 32L17 33M42 43V53M57 32L64 33"/>
+ <path fill="#92edba" d="M47 49Q23 82 48 72Q61 65 63 50"/>
+ <circle cx="86" cy="32" r="4" fill="#163e54"/><path d="M89 41q4 5 9 0"/>
+</symbol>
 <symbol id="camera-art" viewBox="0 0 110 90">
  <path fill="#fffaf0" d="M9 32Q8 23 19 23H33L39 12H68L74 23H90Q101 23 101 33V69Q101 79 90 79H18Q9 79 9 69Z"/>
  <path fill="#ff866e" d="M9 38H101V67H9Z"/><path d="M16 22v-7h11v7" fill="#ffcc48"/>
@@ -72,7 +108,7 @@
  <use href="#star" x="23" y="21" width="25" height="25"/><use href="#star" x="177" y="94" width="16" height="16"/>
  <use href="#star" x="260" y="43" width="22" height="22"/>
  <g stroke="white" stroke-width="2" fill="#ffffff40"><circle cx="201" cy="42" r="5"/><circle cx="214" cy="24" r="9"/><circle cx="233" cy="46" r="4"/></g></svg>
- <h2>Make a fish swim!</h2></div>
+ <h2>Bring a drawing to life!</h2></div>
  <div id="fish-layer"></div>
  <div class="tankbar" hidden><button id="manage"><svg><use href="#guppy"/></svg><span id="count"></span></button><button id="pause"></button></div>
 </section>
@@ -97,27 +133,45 @@
 <div id="gallery"></div><p id="storage" role="status"></p>
 <p class="hint">Saved in this browser only. Clearing site data or leaving private browsing can erase them.</p>
 <button id="forget">Clear collection</button></dialog>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="scissors" viewBox="0 0 40 40">
+<path d="M11 28L30 4Q35 8 29 15L16 30M28 28L9 4Q4 8 10 15L24 30" fill="#cff5fa"/>
+<g fill="#ff9779"><circle cx="10" cy="30" r="7"/><circle cx="30" cy="30" r="7"/></g>
+<g fill="#fffaf0"><circle cx="10" cy="30" r="3"/><circle cx="30" cy="30" r="3"/><circle cx="20" cy="19" r="2"/></g>
+</symbol></svg>
 <dialog id="studio" aria-labelledby="title">
 <div class="toolbar"><button class="back"><svg class="reverse"><use href="#arrow"/></svg>Back</button>
-<button id="fix"><svg><use href="#pencil"/></svg>Fix picture</button></div>
+<button id="fix"><svg><use href="#scissors"/></svg>Fix picture</button><button id="done" hidden>✓ Done</button></div>
 <h2 id="title">Ready to swim?</h2>
 <div class="preview">
-<div class="source"><canvas id="original" width="360" height="240" aria-label="Drawing preview"></canvas>
+<div class="source"><canvas id="original" width="360" height="240" aria-label="Source photo. Open Rotate to adjust the framing."></canvas>
 <div id="framing" hidden>
+<button id="rotate-toggle" aria-expanded="false" aria-controls="rotate-options"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#a6eee0" d="M10 14A13 13 0 1 1 8 28L12 25A8 8 0 1 0 15 15L20 17 8 24 3 11Z"/></svg>Rotate<span class="rotate-chevron" aria-hidden="true">⌄</span></button>
+<div id="rotate-options" hidden>
 <label class="range-label" for="angle">Straighten <output id="degrees">0°</output></label>
 <input type="range" id="angle" min="-45" max="45" value="0">
 <div class="tools"><button id="turn">Turn 90°</button><button id="full">Full photo</button></div>
-<p class="hint">Drag a box to crop. Turning resets the box.</p></div></div>
+<p class="hint">Drag a box to crop. Turning resets the box.</p></div></div></div>
 <svg class="flow"><use href="#arrow"/></svg>
-<div class="result"><div class="checker"><canvas id="cutout" width="360" height="220" aria-label="Cutout preview"></canvas><span id="empty">No fish yet</span></div>
+<div class="result"><div class="checker"><canvas id="cutout" width="360" height="220" aria-label="Cutout preview"></canvas><span id="empty">Try Fix picture</span><i id="ring" hidden></i></div>
 <div id="adjust" hidden>
-<label for="threshold" class="range-label">Remove paper <output id="thresholdValue">55</output></label><input id="threshold" type="range" min="10" max="110" value="55" disabled><p class="hint" id="help"></p>
-<div id="editor" hidden>
-<div class="tools"><button id="erase" aria-pressed="true">Erase</button><button id="restore" aria-pressed="false">Restore</button></div>
+<div class="tools palette" role="group" aria-label="Drawing tools">
+<button id="trace" aria-pressed="false"><svg aria-hidden="true"><use href="#scissors"/></svg>Cut out</button>
+<button id="erase" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 40 40"><path fill="#ff9779" d="M4 24L23 5Q25 3 28 6L36 14Q38 16 36 18L19 35H14L4 26Z"/><path fill="#ffe69d" d="M13 15L27 29L19 35H14L4 26V24Z"/><path d="M18 35H37M26 11L29 14"/></svg>Eraser</button>
+<button id="restore" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 40 40"><path fill="#85e5d4" d="M11 10Q34 -2 37 21Q38 37 17 36Q32 29 27 20Q23 14 14 18L19 24L3 22L5 5Z"/></svg>Restore</button>
+</div>
+<p class="hint" id="guide" role="status"></p>
+<div id="tracing" hidden class="tools"><button id="cancel">Cancel</button><button id="apply" disabled>Finish cut</button></div>
+<div id="editor">
 <label class="range-label" for="size">Brush size <output id="diameter">24</output></label>
 <input id="size" type="range" min="6" max="72" value="24">
 <div class="tools"><button id="undo">Undo</button><button id="reset">Reset edits</button></div>
-<p class="hint" id="lock"></p></div></div></div></div>
+<button id="flecks" hidden>Remove tiny flecks</button>
+<p class="hint" id="lock"></p>
+<label for="threshold" class="range-label">Remove paper <output id="thresholdValue">55</output></label><input id="threshold" type="range" min="10" max="110" value="55" disabled><p class="hint" id="help"></p>
+</div></div></div></div>
+<div id="species" hidden><h3 id="guess" aria-live="polite"></h3>
+<div id="animals" role="group" aria-labelledby="guess"></div></div>
 <div id="facing" hidden><h3 id="facing-label">Where’s the head?</h3>
 <div class="tools" role="group" aria-labelledby="facing-label">
 <button id="face-left" aria-pressed="false"><svg class="reverse"><use href="#guppy"/></svg>Left</button>
@@ -125,6 +179,5 @@
 <p id="status" role="status"></p>
 <div class="actions"><button id="save" disabled><svg><use href="#album"/></svg><span>Save</span></button>
 <button id="release" disabled><svg><use href="#guppy"/></svg>Let it swim!<svg><use href="#arrow"/></svg></button></div>
-<button id="done" hidden>✓ Done</button>
 </dialog>
 <script type="module" src="./app.mjs"></script></body></html>
