@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fffaec"><title>Doodle Alive | Little drawings, big adventures</title>
-<link rel="stylesheet" href="./styles.css"></head>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="stylesheet" href="./styles.css"></head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
@@ -120,7 +120,7 @@
 <input hidden id="photo" type="file" accept="image/*"><input hidden id="camera" type="file" accept="image/*" capture="environment">
 <button hidden id="resume"><canvas width="90" height="60" aria-hidden="true"></canvas>Last drawing</button>
 <p id="notice" role="status"></p>
-<footer>Photos stay on this device. Only drawings you save are kept.</footer>
+<div id="install-area"><button id="install-app"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#a6eee0" d="M5 22h30v12H5z"/><path d="M20 4v19m-8-8 8 8 8-8" stroke-width="4"/></svg>Install Doodle Alive</button><p id="install-help" role="status"></p><p id="offline-state" role="status"></p></div><footer>Photos stay on this device. Only drawings you save are kept.</footer>
 </main>
 <dialog id="school" aria-labelledby="school-title">
 <button class="back"><svg class="reverse"><use href="#arrow"/></svg>Back</button>
@@ -180,4 +180,4 @@
 <div class="actions"><button id="save" disabled><svg><use href="#album"/></svg><span>Save</span></button>
 <button id="release" disabled><svg><use href="#guppy"/></svg>Let it swim!<svg><use href="#arrow"/></svg></button></div>
 </dialog>
-<script type="module" src="./app.mjs"></script></body></html>
+<script type="module" src="./pwa.mjs"></script><script type="module" src="./app.mjs"></script></body></html>

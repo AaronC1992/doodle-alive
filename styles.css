@@ -50,6 +50,10 @@ button:enabled:active{translate:0 2px;box-shadow:none}
 .choices svg{width:39%;height:clamp(74px,13svh,142px);stroke-width:3.5}
 #resume{margin:20px auto 0;grid-column:1/-1}
 #resume canvas{width:54px}
+#install-area{grid-column:1/-1;display:grid;justify-items:center;gap:7px;margin:12px auto;color:#15595f;text-align:center;width:min(100%,560px)}
+#install-area p{font-size:.85rem;line-height:1.4}
+#install-area p:empty{display:none}
+#install-app{min-height:48px;background:#fffef9}
 #notice,#status,#storage{text-align:center;color:#15595f;font-weight:bold;margin:12px auto}
 :empty:is(#notice,#status,#storage){display:none}
 footer,.hint{font-size:.86rem;color:#455f68;text-align:center;margin:12px auto;line-height:1.4}

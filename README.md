@@ -6,6 +6,10 @@ Play the browser demo with no installation. The app processes drawings and saves
 
 Bring six kinds of sea creatures to life using the original pixels of your own drawings. The app runs in plain JavaScript and Canvas with no installs, accounts, remote services, tracking or uploads.
 
+## Install and play offline
+
+On the live HTTPS page, tap Install Doodle Alive. If the browser does not offer an install prompt, use its Install app/Add to home screen menu; on iPhone or iPad, use Safari Share > Add to Home Screen. The first successful online visit prepares the app files for offline play. The shortcut and saved drawings are managed by your browser/device. The service worker caches only this game's static shell and does not upload or cache user photos. When adding or renaming app modules, update the asset list in sw.js and bump its cache version.
+
 ## Preview
 
 From this folder run `node server.mjs` and open http://localhost:5178/ in a modern browser. If the project server is already running, just refresh the page. The server listens on loopback only. Use the same address each time to see your saved drawings.
@@ -27,6 +31,8 @@ Working images and rotated frames are capped at 1024 pixels on the longest side.
 This works best on plain, evenly lit paper. Strong shadow edges, textured tables, open outlines, faint strokes and perspective distortion can need a closer crop, manual edits or another photo. The local silhouette-based classifier suggests one of six supported sea creatures, or asks the player to choose if inconclusive. Recognition is heuristic and may be wrong with real drawings. Each category uses distinct procedural movement, preserving the source artwork.
 
 ## Checks
+
+Run "node pwa-check.cjs" with the existing Chrome and Playwright to verify Chromium installability, icons, isolated Pages-path offline caching and saved drawings.
 
 Run `node --test cutout.test.mjs species.test.mjs` for extraction, warm paper, faint marks, transparency, cleanup, recognition, motion and bounds checks.
 
