@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102f4a"><title>Doodle Alive | Little drawings, big adventures</title><link rel="stylesheet" href="./styles.css"></head>
+<body><header class="top"><div class="brand"><span class="logo" aria-hidden="true">✦</span><div><b>Doodle Alive</b><small>From paper to play</small></div></div><span class="private">ON-DEVICE • NO UPLOADS</span></header>
+<main><section class="intro"><div><p class="eyebrow">THE LITTLE AQUARIUM</p><h1>Draw it. <em>Watch it swim.</em></h1><p>Give your own paper fish a magical underwater home.</p></div><span class="badge">Studio 02</span></section>
+<section class="studio"><aside class="paper"><div class="step"><span>1</span><h2>Bring your drawing</h2></div><p>Leave plain paper around your drawing. Soft, even light works best.</p>
+<canvas id="original" width="360" height="240" aria-label="Drawing preview"></canvas><div class="upload"><label class="primary" for="photo">Choose photo</label><label class="secondary" for="camera">Take photo</label><input id="photo" type="file" accept="image/*"><input id="camera" type="file" accept="image/*" capture="environment"></div>
+<button id="sample" class="textbtn">Try a sample drawing</button>
+<div id="framing" hidden>
+<label class="range-label" for="angle">Straighten <output id="degrees">0°</output></label>
+<input type="range" id="angle" min="-45" max="45" value="0">
+<div class="tools"><button class="secondary" id="turn">Turn 90°</button><button class="secondary" id="full">Full photo</button></div>
+<p class="hint">Turn first, then drag a box on the photo to crop. Turning resets the box.</p>
+</div>
+<div class="step second"><span>2</span><h2>Lift it off the paper</h2></div><div class="checker"><canvas id="cutout" width="360" height="220" aria-label="Cutout preview"></canvas><span id="empty">Your drawing appears here</span></div>
+<label for="threshold" class="range-label">Remove paper <output id="thresholdValue">55</output></label><input id="threshold" type="range" min="10" max="110" value="55" disabled><p class="hint" id="help">Slide left for faint lines, right for shadows.</p>
+<div id="editor" hidden>
+<div class="tools"><button class="secondary" id="erase" aria-pressed="true">Erase</button><button class="secondary" id="restore" aria-pressed="false">Restore</button></div>
+<label class="range-label" for="size">Brush size <output id="diameter">24</output></label>
+<input id="size" type="range" min="6" max="72" value="24">
+<div class="tools"><button class="secondary" id="undo">Undo</button><button class="secondary" id="reset">Reset edits</button></div>
+<p class="hint" id="lock">Brush on the checks. Edits lock the frame and paper slider until reset.</p>
+</div>
+<button id="release" class="primary release" disabled>Release into aquarium →</button><p id="status" role="status" aria-live="polite">Choose a drawing or try the sample.</p><button class="secondary" id="save" disabled>Save drawing</button></aside>
+<section class="world" aria-label="Aquarium"><div class="worldhead"><div><div class="step"><span>3</span><h2>Watch it swim</h2></div></div><div class="pill"><span class="live-dot"></span><span id="count">0 swimmers</span></div></div><div id="tank" class="tank" aria-label="Animated fish tank"><div class="sunshine"></div><div class="waves"></div><svg class="scenery" viewBox="0 0 900 520" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sand" x2="0" y2="1"><stop stop-color="#d7b98b"/><stop offset="1" stop-color="#b78269"/></linearGradient></defs><path fill="#287e9d" opacity=".5" d="M0 430Q140 354 280 430T560 410T900 406V520H0Z"/><path fill="url(#sand)" d="M0 461Q164 420 310 468T610 455T900 460V520H0Z"/><g stroke="#174e65" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path fill="#419c88" d="M70 505Q-2 410 34 370Q78 402 86 469Q94 350 130 337Q161 418 102 506Z"/><path fill="#f19c9b" d="M787 508V451Q765 432 757 394Q774 390 795 431L796 373Q814 359 822 381L816 436Q846 405 863 416Q862 450 827 468L824 508Z"/><path fill="#73c0a4" d="M892 507Q824 463 853 423Q883 452 892 473Q885 421 900 405V507Z"/><ellipse fill="#a8c5b3" cx="185" cy="497" rx="44" ry="15"/><ellipse fill="#82a5b4" cx="708" cy="495" rx="34" ry="13"/><path fill="#e7b88b" d="M393 499q-24-30 7-37 28-7 40 37Z"/><path fill="#fbdab1" stroke-width="3" d="M399 479l10 12m3-17 6 15m7-10-1 13"/></g></svg><div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="fish-layer"></div><div id="tank-empty"><span aria-hidden="true">✧</span><h3>The ocean is waiting...</h3><p>Add your first drawing to bring it to life.</p></div></div><div class="tankbar"><button id="pause" class="secondary" disabled>Pause</button><span>Tap a swimmer to send a little ripple.</span><button id="clear" class="secondary" disabled>Clear tank</button></div><div id="swimmers" class="swimmers" aria-label="Your swimmers"></div>
+<section class="collection"><h2>My drawings</h2>
+<p>Only saved cutouts stay in this browser on this device. Clearing site data or leaving private browsing can erase them.</p>
+<div id="gallery"></div><p id="storage" role="status"></p>
+<button id="forget" class="secondary" disabled>Clear collection</button></section>
+</section></section><footer>Made for curious imaginations. Photos are processed on this device and are never sent to a server. Only the cutouts you choose to save are stored.</footer></main>
+<script type="module" src="./app.mjs"></script></body></html>
