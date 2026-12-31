@@ -3,7 +3,12 @@ export function aquarium($,status){
  let swimmers=[],paused=false,ready=false,next=1,raf=0,last=0
  function draw(f,dt=0){
   const w=tank.clientWidth,h=tank.clientHeight
-  const width=Math.max(48,Math.min(w*.3,178,h*.38*f.ratio))
+  // Stationary swimmers need separate tap areas, even after a resize.
+  const columns=w>h?4:2,rows=8/columns
+  const slot=motion.matches?swimmers.indexOf(f):-1
+  const cellHeight=(h-76)/rows
+  const width=Math.max(48,Math.min(w*.3,178,h*.38*f.ratio,
+   slot<0?Infinity:w/columns-10,slot<0?Infinity:cellHeight*f.ratio/1.17))
   const height=Math.max(48,Math.min(h*.44,width/f.ratio*1.17))
   const edge=width/2/w+.015
   f.time+=dt
@@ -17,8 +22,8 @@ export function aquarium($,status){
    if((f.d>0&&f.x>=1-edge)||(f.d<0&&f.x<=edge))f.turn=.46
   }
   f.x=Math.min(1-edge,Math.max(edge,f.x))
-  const y=Math.max(height/2,Math.min(h*.88-height/2,f.y*h+6*Math.sin(f.time*1.4)))
-  Object.assign(f.el.style,{width:width+'px',height:height+'px',left:f.x*w+'px',top:y+'px',
+  const y=slot>=0?68+(Math.floor(slot/columns)+.5)*cellHeight:Math.max(height/2,Math.min(h*.88-height/2,f.y*h+6*Math.sin(f.time*1.4)))
+  Object.assign(f.el.style,{width:width+'px',height:height+'px',left:(slot>=0?(slot%columns+.5)*w/columns:f.x*w)+'px',top:y+'px',
    transform:'translate(-50%,-50%) scaleX('+f.face*f.d+')'})
   const c=f.canvas,g=c.getContext('2d')
   const displayWidth=Math.min(width,height*f.ratio*160/188)
@@ -46,6 +51,9 @@ export function aquarium($,status){
   const n=swimmers.length,still=paused||motion.matches
   $('count').textContent=n+' swimmer'+(n===1?'':'s')
   $('tank-empty').hidden=!!n
+  $('manage').parentElement.hidden=!n
+  $('pause').hidden=motion.matches
+  $('pause').classList.toggle('play',paused)
   $('pause').disabled=!n||motion.matches
   $('pause').textContent=paused?'Resume':'Pause'
   $('clear').disabled=!n
@@ -57,10 +65,12 @@ export function aquarium($,status){
  }
  function remove(f){
   swimmers.splice(swimmers.indexOf(f),1);f.el.remove();f.card.remove()
+  if(motion.matches)redraw()
   if(!swimmers.length)paused=false
   update()
+  if(!swimmers.length)$('school').close()
  }
- function add(image){
+ function add(image,heading=1){
   if(!image||swimmers.length>=8)return
   const id=next++,el=document.createElement('button'),card=document.createElement('div')
   const canvas=document.createElement('canvas'),thumb=new Image()
@@ -69,14 +79,14 @@ export function aquarium($,status){
   el.className='fish';el.setAttribute('aria-label','Swimmer '+id+', tap to ripple')
   el.append(canvas);$('fish-layer').append(el)
   const f={image,ratio,canvas,el,card,time:Math.random()*6,x:.2+Math.random()*.6,y:.25+Math.random()*.42,
-   d:Math.random()<.5?-1:1,face:1,speed:.07+Math.random()*.04,turn:0}
+   d:Math.random()<.5?-1:1,face:heading===-1?-1:1,speed:.07+Math.random()*.04,turn:0}
   swimmers.push(f)
   thumb.src=image.toDataURL();thumb.alt=''
   card.className='swimmer-card';card.append(thumb)
   for(const name of ['Flip','Remove']){
    const b=document.createElement('button')
-   b.textContent=name;b.setAttribute('aria-label',name+' swimmer '+id)
-   b.onclick=()=>{if(name==='Remove')remove(f);else{f.face*=-1;draw(f)}}
+   b.textContent=name==='Flip'?'Fix facing':name;b.setAttribute('aria-label',name+' swimmer '+id);if(name==='Flip')b.title='Correct which end of the drawing is the head'
+   b.onclick=()=>{if(name==='Remove'){if(confirm('Remove this swimmer from the tank?'))remove(f)}else{f.face*=-1;draw(f)}}
    card.append(b)
   }
   $('swimmers').append(card)
@@ -87,12 +97,14 @@ export function aquarium($,status){
    setTimeout(()=>bubble.remove(),700)
   }
   draw(f);update()
-  status(swimmers.length===8?'Eight swimmers! Remove one to add another.':'A new swimmer has joined your aquarium!')
+  el.classList.add('arrive')
+  setTimeout(()=>el.classList.remove('arrive'),750)
+  status(swimmers.length===8?'Eight swimmers! Remove one to add another.':'✓ Splash! Tap a fish or add another.')
   if(tank.getBoundingClientRect().top>innerHeight*.65||tank.getBoundingClientRect().bottom<100)
    tank.scrollIntoView({block:'center'})
  }
  $('pause').onclick=()=>{paused=!paused;update()}
- $('clear').onclick=()=>{for(const f of [...swimmers])remove(f);status('Aquarium cleared. Saved drawings stay here.')}
+ $('clear').onclick=()=>{if(!confirm('Clear all swimmers from the tank?'))return;for(const f of [...swimmers])remove(f);status('Aquarium cleared. Saved drawings stay here.')}
  const redraw=()=>swimmers.forEach(f=>draw(f))
  new ResizeObserver(redraw).observe(tank)
  motion.onchange=()=>{redraw();update()}

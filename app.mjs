@@ -5,11 +5,36 @@ import {collection} from './collection.mjs'
 
 const $=id=>document.getElementById(id)
 const original=$('original'),cutout=$('cutout'),threshold=$('threshold'),angle=$('angle')
-const status=message=>$('status').textContent=message
+const studio=$('studio')
+const status=message=>$(studio.open?'status':'notice').textContent=message
+function edit(active){
+ studio.classList.toggle('editing',active)
+ $('framing').hidden=$('adjust').hidden=$('done').hidden=!active
+ $('title').textContent=active?'Fix picture':'Ready to swim?'
+ studio.scrollTop=0
+}
+for(const button of document.querySelectorAll('.back'))button.onclick=()=>{
+ const dialog=button.closest('dialog')
+ if(dialog===studio&&studio.classList.contains('editing'))$('done').click()
+ else dialog.close()
+}
+$('fix').onclick=()=>{
+ edit(true)
+ if(prepared)status('')
+ $(dirty?'erase':'angle').focus({preventScroll:true})
+}
+$('done').onclick=()=>{edit(false);$('fix').focus();controls()}
+$('collection').onclick=()=>$('library').showModal()
+$('manage').onclick=()=>$('school').showModal()
+$('pick').onclick=()=>$('photo').click()
+$('snap').onclick=()=>$('camera').click()
+studio.oncancel=e=>{
+ if(studio.classList.contains('editing')){e.preventDefault();$('done').click()}
+}
 const tank=aquarium($,status)
 const library=collection($,tank)
 let source,rotated,crop,transparent,turns,raw,preview,display,mask,initial,prepared
-let history=[],dirty=false,mode=0,gesture,request=0,loadId=0
+let history=[],dirty=false,mode=0,gesture,request=0,loadId=0,heading=null
 
 function canvas(w,h){
  const c=document.createElement('canvas')
@@ -65,8 +90,16 @@ function controls(){
  original.classList.toggle('active',!dirty)
  cutout.classList.toggle('active',!!initial)
  $('lock').textContent=dirty?'Reset edits to unlock the photo and paper slider.':'Brush on the checks. Edits lock the frame and paper slider until reset.'
- $('save').disabled=!prepared||library.busy
- tank.ready(!!prepared)
+ $('facing').hidden=!prepared
+ if(prepared&&heading===null&&!studio.classList.contains('editing'))status('Tap the matching fish.')
+ if(studio.open){
+  if(document.querySelectorAll('.fish').length>=8)status('Tank full! Remove a swimmer to make room.')
+  else if($('status').textContent.startsWith('Tank full'))status('')
+ }
+ $('face-left').setAttribute('aria-pressed',heading===-1)
+ $('face-right').setAttribute('aria-pressed',heading===1)
+ $('save').disabled=!prepared||heading===null||library.busy
+ tank.ready(!!prepared&&heading!==null)
 }
 function paint(){
  for(let j=0;j<mask.length;j++){
@@ -77,6 +110,7 @@ function paint(){
  show(cutout,preview)
 }
 function finish(){
+ $('save').querySelector('span').textContent='Save'
  const result=trim(raw.data,raw.width,raw.height,mask)
  prepared=null
  if(result && (transparent||result.coverage<=.94)){
@@ -88,7 +122,7 @@ function finish(){
  $('empty').hidden=!!initial
  if(!initial)cutout.getContext('2d').clearRect(0,0,cutout.width,cutout.height)
  status(!prepared?(dirty?'Try Undo or Restore.':'No clear drawing yet. Crop closer, move the slider or try brighter light.'):
-  !transparent&&result.coverage>.72?'Check for leftover paper before saving.':'Ready! Check your edges, then let it swim.')
+  !transparent&&result.coverage>.72?'Check for leftover paper before saving.':'')
  controls()
 }
 function prepare(){
@@ -108,7 +142,7 @@ function schedule(fn){
 }
 angle.oninput=()=>schedule(rotate)
 threshold.oninput=()=>schedule(prepare)
-$('turn').onclick=()=>{turns=(turns+1)%4;rotate()}
+$('turn').onclick=()=>{turns=(turns+1)%4;heading=null;rotate()}
 $('full').onclick=()=>{crop=null;frame();prepare()}
 $('size').oninput=()=>$('diameter').value=$('size').value
 for(const id of ['erase','restore'])$(id).onclick=()=>{
@@ -142,7 +176,7 @@ function move(e){
 }
 for(const target of [original,cutout]){
  target.onpointerdown=e=>{
-  if(gesture||e.button!==0||request||!target.classList.contains('active'))return
+  if(!studio.classList.contains("editing")||gesture||e.button!==0||request||!target.classList.contains('active'))return
   const start=point(e,target,target===original?rotated:preview)
   target.setPointerCapture(e.pointerId)
   gesture={target,start,last:start,id:e.pointerId}
@@ -169,17 +203,22 @@ for(const target of [original,cutout]){
  }
 }
 
-function setSource(c){
+function setSource(c,initialHeading=null){
  if(dirty&&!confirm('Replace this drawing and its brush edits? Saved drawings will stay.'))return
  cancelAnimationFrame(request);request=0;gesture=null
- source=c;history=[];dirty=false;turns=0;angle.value=0;threshold.value=55
+ source=c;heading=initialHeading;history=[];dirty=false;turns=0;angle.value=0;threshold.value=55
  transparent=hasAlpha(c.getContext('2d').getImageData(0,0,c.width,c.height).data)
  $('help').textContent=transparent?'Using the clear background in your picture.':'Slide left for faint lines, right for shadows.'
- $('framing').hidden=false
+ $('notice').textContent=''
+ $('resume').hidden=false
+ show($('resume').querySelector('canvas'),source)
+ edit(false)
+ studio.showModal()
+ $('erase').click()
  original.width=720;original.height=480;cutout.width=720;cutout.height=440
  rotate()
 }
-$('sample').onclick=()=>{loadId++;setSource(sample())}
+$('sample').onclick=()=>{loadId++;setSource(sample(),1)}
 async function loadFile(file){
  if(!file)return
  const id=++loadId
@@ -206,12 +245,27 @@ async function loadFile(file){
 for(const id of ['photo','camera'])$(id).onchange=e=>{
  const file=e.target.files[0];e.target.value='';loadFile(file)
 }
-$('release').onclick=()=>tank.add(prepared)
-$('save').onclick=async()=>{
- const pending=library.save(prepared)
- controls();status(await pending);controls()
+for(const [id,direction] of [['face-left',-1],['face-right',1]])$(id).onclick=()=>{heading=direction;status('');$('save').querySelector('span').textContent='Save';controls()}
+$('release').onclick=()=>{
+ if(!prepared||heading===null)return
+ studio.close()
+ tank.add(prepared,heading)
 }
-const g=original.getContext('2d')
-g.fillStyle='#486a70';g.font='bold 16px system-ui';g.textAlign='center'
-g.fillText('Your paper drawing goes here',180,120)
-g.font='13px system-ui';g.fillText('Choose a photo or try the sample',180,146)
+$('resume').onclick=()=>{
+ loadId++
+ edit(false)
+ studio.showModal()
+ controls()
+}
+$('save').onclick=async()=>{
+ if(!prepared||heading===null)return
+ const drawing=prepared,direction=heading
+ const pending=library.save(drawing,direction)
+ controls()
+ const message=await pending
+ if(drawing===prepared&&direction===heading&&studio.open){
+  status(message)
+  if(message.startsWith('Saved'))$('save').querySelector('span').textContent='✓ Saved'
+ }
+ controls()
+}

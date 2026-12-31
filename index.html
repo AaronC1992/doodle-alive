@@ -1,30 +1,130 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102f4a"><title>Doodle Alive | Little drawings, big adventures</title><link rel="stylesheet" href="./styles.css"></head>
-<body><header class="top"><div class="brand"><span class="logo" aria-hidden="true">✦</span><div><b>Doodle Alive</b><small>From paper to play</small></div></div><span class="private">ON-DEVICE • NO UPLOADS</span></header>
-<main><section class="intro"><div><p class="eyebrow">THE LITTLE AQUARIUM</p><h1>Draw it. <em>Watch it swim.</em></h1><p>Give your own paper fish a magical underwater home.</p></div><span class="badge">Studio 02</span></section>
-<section class="studio"><aside class="paper"><div class="step"><span>1</span><h2>Bring your drawing</h2></div><p>Leave plain paper around your drawing. Soft, even light works best.</p>
-<canvas id="original" width="360" height="240" aria-label="Drawing preview"></canvas><div class="upload"><label class="primary" for="photo">Choose photo</label><label class="secondary" for="camera">Take photo</label><input id="photo" type="file" accept="image/*"><input id="camera" type="file" accept="image/*" capture="environment"></div>
-<button id="sample" class="textbtn">Try a sample drawing</button>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fffaec"><title>Doodle Alive | Little drawings, big adventures</title>
+<link rel="stylesheet" href="./styles.css"></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<g id="minnow" stroke="#163e54" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+ <path fill="#ff8769" d="M32 42Q0 13 8 34L12 45Q-4 77 32 51M39 24Q64-3 72 26L63 29M44 64Q55 86 68 63"/>
+ <path fill="#ffcd53" d="M24 45C32 11 94 9 98 44C99 72 38 80 24 45Z"/>
+ <path d="M43 28Q35 45 44 60M55 25Q47 44 56 64" stroke="#ff8769" stroke-width="6" fill="none"/>
+ <path fill="#ff9569" d="M61 50Q39 38 47 54Q54 63 61 50Z"/>
+ <circle cx="78" cy="38" r="8" fill="white"/><circle cx="80" cy="38" r="4.7" fill="#163e54" stroke="none"/>
+ <ellipse cx="71" cy="51" rx="6" ry="3.7" fill="#ff856d" stroke="none"/>
+ <path d="M81 50q5 7 10-1" fill="none"/>
+</g>
+<symbol id="guppy" viewBox="0 0 104 84"><use href="#minnow"/></symbol>
+<symbol id="camera-art" viewBox="0 0 110 90">
+ <path fill="#fffaf0" d="M9 32Q8 23 19 23H33L39 12H68L74 23H90Q101 23 101 33V69Q101 79 90 79H18Q9 79 9 69Z"/>
+ <path fill="#ff866e" d="M9 38H101V67H9Z"/><path d="M16 22v-7h11v7" fill="#ffcc48"/>
+ <circle fill="#ffe6a0" cx="55" cy="50" r="25"/><circle fill="#277fa4" cx="55" cy="50" r="17"/>
+ <path stroke="white" d="M45 50q0-7 8-10"/><circle cx="88" cy="31" r="3" fill="#23baa7"/>
+</symbol>
+<symbol id="photo-art" viewBox="0 0 110 90">
+ <rect x="22" y="13" width="77" height="60" rx="6" fill="#ff9478" transform="rotate(11 60 43)"/>
+ <g transform="rotate(-9 50 48)"><rect x="10" y="17" width="79" height="62" rx="5" fill="#fffdf4"/>
+ <path fill="#85e0f5" d="M18 25H81V67H18Z"/><circle cx="65" cy="37" r="7" fill="#ffdc50" stroke-width="2"/>
+ <path fill="#51c9a3" d="M18 57L37 38L58 59L70 48L81 59V67H18Z"/></g>
+</symbol>
+<symbol id="pencil" viewBox="0 0 32 32">
+ <path fill="#ff8769" d="M3 29L5 19L22 2L30 10L13 27Z"/><path fill="#ffdc67" d="M5 19L13 27L3 29Z M9 15L18 6L26 14L17 23Z"/>
+</symbol>
+<symbol id="practice" viewBox="0 0 110 90">
+ <g transform="rotate(-7 52 46)"><path fill="#fffdf4" d="M13 11H78L91 24V79H13Z"/><path fill="#c5ebe8" d="M78 11V24H91Z"/>
+ <use href="#minnow" transform="translate(17 16) scale(.68)"/></g>
+ <use href="#pencil" x="62" y="35" width="48" height="48"/>
+</symbol>
+<symbol id="arrow" viewBox="0 0 32 32"><path d="M4 16H28M17 6L28 16L17 26"/></symbol>
+<symbol id="album" viewBox="0 0 32 32"><path fill="#ffca55" d="M3 6H13L16 10H29V27H3Z"/><path fill="#fff" d="M7 22L6 4L24 2L26 22Z"/><path fill="#ff9978" d="M2 13H30L28 28H4Z"/></symbol>
+<symbol id="bin" viewBox="0 0 32 32"><path d="M4 8H28M11 8V4H21V8M7 9L9 28H23L25 9M13 14V22M19 14V22"/></symbol>
+<symbol id="star" viewBox="0 0 32 32"><path fill="#fff6ae" stroke="white" stroke-width="2" d="M16 1Q18 14 31 16Q18 18 16 31Q14 18 1 16Q14 14 16 1Z"/></symbol>
+<symbol id="reef" viewBox="0 0 310 215">
+ <g stroke-linejoin="round" stroke-linecap="round">
+ <path fill="#088b92" d="M0 190V50Q26 44 39 114Q33 0 64 7T80 113Q110 45 127 72T83 170Z"/>
+ <path fill="#48d3a7" stroke="#126a76" stroke-width="4" d="M55 178Q-15 68 17 68Q36 66 54 126Q28 19 59 28Q86 38 73 129Q94 63 110 89Q121 107 79 179Z"/>
+ <path stroke="#148781" stroke-width="4" fill="none" d="M58 50Q72 120 65 164M16 88L55 156M98 109L75 159"/>
+ <path id="branch" fill="none" stroke-width="21" stroke="#ff886f" d="M138 179L140 82M139 141Q98 131 108 108M141 122Q173 115 169 91"/>
+ <path fill="#166683" d="M0 198V146Q41 127 65 164Q109 117 147 176Q192 163 214 196Z"/>
+ <path fill="#2589a0" d="M0 180Q37 147 69 180Q100 151 120 194H0Z"/>
+ <g transform="translate(202 160) rotate(14)" fill="#ff956c" stroke="#a45045" stroke-width="3"><path d="M0-9Q13-50 18-9Q61-15 26 8Q47 48 10 23Q-28 49-10 11Q-49-10 0-9Z"/><path d="M1 4v2m16-2v2M5 13q4 5 8 0" stroke="#513949" fill="none"/></g>
+ </g>
+</symbol>
+</defs></svg>
+<header><h1><svg aria-hidden="true"><use href="#guppy"/></svg>Doodle<span>Alive</span></h1>
+<button id="collection"><svg><use href="#album"/></svg>My drawings</button></header>
+<main>
+<section id="tank" aria-label="Aquarium">
+ <svg class="sea" viewBox="0 0 900 400" preserveAspectRatio="none" aria-hidden="true">
+ <path fill="#fff" opacity=".14" d="M160 0L0 310V170L90 0ZM210 0L22 400H85L237 0ZM650 0L380 400H200L575 0ZM710 0L515 400H480L682 0Z"/>
+ <path fill="#dcfff5" opacity=".6" d="M0 20Q46 1 100 19T200 18T300 22T400 18T500 17T600 19T700 18T800 22T900 19V0H0Z"/>
+ <path fill="#096a90" opacity=".45" d="M0 310Q100 250 245 338T569 324T900 293V400H0Z"/>
+ <path fill="#ffda88" d="M0 340Q126 313 300 367T600 357T900 342V400H0Z"/>
+ <path fill="#ffebaf" d="M0 380Q139 398 350 360T675 373T900 369V400H0Z"/>
+ </svg>
+ <svg class="reef"><use href="#reef"/></svg><svg class="reef reverse"><use href="#reef"/></svg>
+ <div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ <div id="tank-empty">
+ <svg viewBox="0 0 300 125" aria-hidden="true">
+ <use href="#minnow" transform="translate(30 0) scale(1.55) rotate(-7 50 42)"/>
+ <use href="#minnow" transform="translate(287 50) scale(-.84 .84) rotate(-9 50 42)" class="friend"/>
+ <use href="#star" x="23" y="21" width="25" height="25"/><use href="#star" x="177" y="94" width="16" height="16"/>
+ <use href="#star" x="260" y="43" width="22" height="22"/>
+ <g stroke="white" stroke-width="2" fill="#ffffff40"><circle cx="201" cy="42" r="5"/><circle cx="214" cy="24" r="9"/><circle cx="233" cy="46" r="4"/></g></svg>
+ <h2>Make a fish swim!</h2></div>
+ <div id="fish-layer"></div>
+ <div class="tankbar" hidden><button id="manage"><svg><use href="#guppy"/></svg><span id="count"></span></button><button id="pause"></button></div>
+</section>
+<div class="choices">
+ <button id="snap"><svg><use href="#camera-art"/></svg>Camera</button>
+ <button id="pick"><svg><use href="#photo-art"/></svg>Photos</button>
+ <button id="sample"><svg><use href="#practice"/></svg>Try a fish</button>
+</div>
+<input hidden id="photo" type="file" accept="image/*"><input hidden id="camera" type="file" accept="image/*" capture="environment">
+<button hidden id="resume"><canvas width="90" height="60" aria-hidden="true"></canvas>Last drawing</button>
+<p id="notice" role="status"></p>
+<footer>Photos stay on this device. Only drawings you save are kept.</footer>
+</main>
+<dialog id="school" aria-labelledby="school-title">
+<button class="back"><svg class="reverse"><use href="#arrow"/></svg>Back</button>
+<h2 id="school-title">My swimmers</h2>
+<div id="swimmers"></div><button id="clear">Clear tank</button>
+</dialog>
+<dialog id="library" aria-labelledby="library-title">
+<button class="back"><svg class="reverse"><use href="#arrow"/></svg>Back</button>
+<h2 id="library-title">My drawings</h2>
+<div id="gallery"></div><p id="storage" role="status"></p>
+<p class="hint">Saved in this browser only. Clearing site data or leaving private browsing can erase them.</p>
+<button id="forget">Clear collection</button></dialog>
+<dialog id="studio" aria-labelledby="title">
+<div class="toolbar"><button class="back"><svg class="reverse"><use href="#arrow"/></svg>Back</button>
+<button id="fix"><svg><use href="#pencil"/></svg>Fix picture</button></div>
+<h2 id="title">Ready to swim?</h2>
+<div class="preview">
+<div class="source"><canvas id="original" width="360" height="240" aria-label="Drawing preview"></canvas>
 <div id="framing" hidden>
 <label class="range-label" for="angle">Straighten <output id="degrees">0°</output></label>
 <input type="range" id="angle" min="-45" max="45" value="0">
-<div class="tools"><button class="secondary" id="turn">Turn 90°</button><button class="secondary" id="full">Full photo</button></div>
-<p class="hint">Turn first, then drag a box on the photo to crop. Turning resets the box.</p>
-</div>
-<div class="step second"><span>2</span><h2>Lift it off the paper</h2></div><div class="checker"><canvas id="cutout" width="360" height="220" aria-label="Cutout preview"></canvas><span id="empty">Your drawing appears here</span></div>
-<label for="threshold" class="range-label">Remove paper <output id="thresholdValue">55</output></label><input id="threshold" type="range" min="10" max="110" value="55" disabled><p class="hint" id="help">Slide left for faint lines, right for shadows.</p>
+<div class="tools"><button id="turn">Turn 90°</button><button id="full">Full photo</button></div>
+<p class="hint">Drag a box to crop. Turning resets the box.</p></div></div>
+<svg class="flow"><use href="#arrow"/></svg>
+<div class="result"><div class="checker"><canvas id="cutout" width="360" height="220" aria-label="Cutout preview"></canvas><span id="empty">No fish yet</span></div>
+<div id="adjust" hidden>
+<label for="threshold" class="range-label">Remove paper <output id="thresholdValue">55</output></label><input id="threshold" type="range" min="10" max="110" value="55" disabled><p class="hint" id="help"></p>
 <div id="editor" hidden>
-<div class="tools"><button class="secondary" id="erase" aria-pressed="true">Erase</button><button class="secondary" id="restore" aria-pressed="false">Restore</button></div>
+<div class="tools"><button id="erase" aria-pressed="true">Erase</button><button id="restore" aria-pressed="false">Restore</button></div>
 <label class="range-label" for="size">Brush size <output id="diameter">24</output></label>
 <input id="size" type="range" min="6" max="72" value="24">
-<div class="tools"><button class="secondary" id="undo">Undo</button><button class="secondary" id="reset">Reset edits</button></div>
-<p class="hint" id="lock">Brush on the checks. Edits lock the frame and paper slider until reset.</p>
-</div>
-<button id="release" class="primary release" disabled>Release into aquarium →</button><p id="status" role="status" aria-live="polite">Choose a drawing or try the sample.</p><button class="secondary" id="save" disabled>Save drawing</button></aside>
-<section class="world" aria-label="Aquarium"><div class="worldhead"><div><div class="step"><span>3</span><h2>Watch it swim</h2></div></div><div class="pill"><span class="live-dot"></span><span id="count">0 swimmers</span></div></div><div id="tank" class="tank" aria-label="Animated fish tank"><div class="sunshine"></div><div class="waves"></div><svg class="scenery" viewBox="0 0 900 520" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sand" x2="0" y2="1"><stop stop-color="#d7b98b"/><stop offset="1" stop-color="#b78269"/></linearGradient></defs><path fill="#287e9d" opacity=".5" d="M0 430Q140 354 280 430T560 410T900 406V520H0Z"/><path fill="url(#sand)" d="M0 461Q164 420 310 468T610 455T900 460V520H0Z"/><g stroke="#174e65" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path fill="#419c88" d="M70 505Q-2 410 34 370Q78 402 86 469Q94 350 130 337Q161 418 102 506Z"/><path fill="#f19c9b" d="M787 508V451Q765 432 757 394Q774 390 795 431L796 373Q814 359 822 381L816 436Q846 405 863 416Q862 450 827 468L824 508Z"/><path fill="#73c0a4" d="M892 507Q824 463 853 423Q883 452 892 473Q885 421 900 405V507Z"/><ellipse fill="#a8c5b3" cx="185" cy="497" rx="44" ry="15"/><ellipse fill="#82a5b4" cx="708" cy="495" rx="34" ry="13"/><path fill="#e7b88b" d="M393 499q-24-30 7-37 28-7 40 37Z"/><path fill="#fbdab1" stroke-width="3" d="M399 479l10 12m3-17 6 15m7-10-1 13"/></g></svg><div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="fish-layer"></div><div id="tank-empty"><span aria-hidden="true">✧</span><h3>The ocean is waiting...</h3><p>Add your first drawing to bring it to life.</p></div></div><div class="tankbar"><button id="pause" class="secondary" disabled>Pause</button><span>Tap a swimmer to send a little ripple.</span><button id="clear" class="secondary" disabled>Clear tank</button></div><div id="swimmers" class="swimmers" aria-label="Your swimmers"></div>
-<section class="collection"><h2>My drawings</h2>
-<p>Only saved cutouts stay in this browser on this device. Clearing site data or leaving private browsing can erase them.</p>
-<div id="gallery"></div><p id="storage" role="status"></p>
-<button id="forget" class="secondary" disabled>Clear collection</button></section>
-</section></section><footer>Made for curious imaginations. Photos are processed on this device and are never sent to a server. Only the cutouts you choose to save are stored.</footer></main>
+<div class="tools"><button id="undo">Undo</button><button id="reset">Reset edits</button></div>
+<p class="hint" id="lock"></p></div></div></div></div>
+<div id="facing" hidden><h3 id="facing-label">Where’s the head?</h3>
+<div class="tools" role="group" aria-labelledby="facing-label">
+<button id="face-left" aria-pressed="false"><svg class="reverse"><use href="#guppy"/></svg>Left</button>
+<button id="face-right" aria-pressed="false">Right<svg><use href="#guppy"/></svg></button></div></div>
+<p id="status" role="status"></p>
+<div class="actions"><button id="save" disabled><svg><use href="#album"/></svg><span>Save</span></button>
+<button id="release" disabled><svg><use href="#guppy"/></svg>Let it swim!<svg><use href="#arrow"/></svg></button></div>
+<button id="done" hidden>✓ Done</button>
+</dialog>
 <script type="module" src="./app.mjs"></script></body></html>

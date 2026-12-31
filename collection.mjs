@@ -32,16 +32,16 @@ async function read(blob){
 export function collection($,tank){
  const gallery=$('gallery'),forget=$('forget'),note=msg=>$('storage').textContent=msg
  let generation=0,busy=false
- function card(key,c){
+ function card(key,c,heading=1){
   const row=document.createElement('div'),del=document.createElement('button')
   row.className='saved'
   if(c){
    const again=document.createElement('button')
-   again.className='secondary again';again.textContent='Release'
-   again.onclick=()=>tank.add(c)
+   again.className='secondary again';again.innerHTML='<svg aria-hidden="true"><use href="#guppy"/></svg> Let it swim!'
+   again.onclick=()=>{$('library').close();tank.add(c,heading)}
    row.append(c,again)
   }else row.append('Unreadable drawing')
-  del.className='secondary';del.textContent='Delete'
+  del.className='secondary';del.innerHTML='<svg aria-hidden="true"><use href="#bin"/></svg> Delete'
   del.onclick=async()=>{
    if(!confirm('Delete this saved drawing from this browser?'))return
    try{
@@ -55,8 +55,8 @@ export function collection($,tank){
   try{
    const keys=await transact('readonly',s=>s.getAllKeys())
    const rows=await Promise.all(keys.reverse().map(async key=>{
-    const blob=await transact('readonly',s=>s.get(key))
-    return card(key,await read(blob).catch(()=>null))
+    const entry=await transact('readonly',s=>s.get(key));const blob=entry instanceof Blob?entry:entry?.blob
+    return card(key,await read(blob).catch(()=>null),entry?.heading===-1?-1:1)
    }))
    if(version!==generation)return
    gallery.replaceChildren(...rows);forget.disabled=!rows.length
@@ -72,14 +72,14 @@ export function collection($,tank){
  refresh()
  return {
   get busy(){return busy},
-  async save(c){
+  async save(c,heading=1){
    busy=true
    try{
     const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'))
     if(!blob)throw Error()
     await transact('readwrite',(s,tx)=>{
      const count=s.count()
-     count.onsuccess=()=>{if(count.result>=limit)tx.abort();else s.add(blob)}
+     count.onsuccess=()=>{if(count.result>=limit)tx.abort();else s.add({blob,heading:heading===-1?-1:1})}
     })
     await refresh()
     return 'Saved in My drawings on this device.'
