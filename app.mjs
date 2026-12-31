@@ -58,13 +58,14 @@ const tank=aquarium($,status)
 const library=collection($,tank)
 let source,rotated,crop,transparent,turns,raw,preview,display,mask,initial,prepared
 let history=[],dirty=false,mode='erase',gesture,request=0,loadId=0,heading=null
-let species=null,chosen=false
+let species=null,chosen=false,practice=null
 const canPlay=()=>!!prepared&&!!species&&(!directional(species)||heading!==null)
 for(const [id,label] of Object.entries(names)){
  const button=document.createElement('button')
  button.id='pick-'+id
  button.innerHTML='<svg aria-hidden="true"><use href="#art-'+id+'"/></svg>'+label
  button.onclick=()=>{
+  if(practice&&practice!==id){loadId++;setSource(sample(id),directional(id)?1:null,id);return}
   chosen=true;species=id
   $('save').querySelector('span').textContent='Save'
   status('');controls()
@@ -137,7 +138,7 @@ function controls(){
  $('empty').hidden=!!prepared||studio.classList.contains('editing')
  $('species').hidden=!prepared
  $('facing').hidden=!prepared||!directional(species)
- const prompt=!species?'Who did you draw?':chosen?'Your pick · '+names[species]:
+ const prompt=practice?'Choose a practice creature':!species?'Who did you draw?':chosen?'Your pick · '+names[species]:
   'Is it '+(species==='octopus'?'an ':'a ')+names[species].toLowerCase()+'?'
  if($('guess').textContent!==prompt)$('guess').textContent=prompt
  for(const id of Object.keys(names))$('pick-'+id).setAttribute('aria-pressed',id===species)
@@ -392,10 +393,10 @@ for(const target of [original,cutout]){
  }
 }
 
-function setSource(c,initialHeading=null){
+function setSource(c,initialHeading=null,practiceKind=null){
  if(dirty&&!confirm('Replace this drawing and its edits? Saved drawings will stay.'))return
  cancelAnimationFrame(request);request=0;gesture=null
- chosen=initialHeading!==null;species=chosen?'fish':null
+ practice=practiceKind;chosen=!!practice;species=practice
  source=c;heading=initialHeading;history=[];dirty=manual=false;turns=0;angle.value=0;threshold.value=55
  transparent=hasAlpha(c.getContext('2d').getImageData(0,0,c.width,c.height).data)
  $('help').textContent=transparent?'Using the clear background in your picture.':'Slide left for faint lines, right for shadows.'
@@ -403,11 +404,11 @@ function setSource(c,initialHeading=null){
  $('resume').hidden=false
  show($('resume').querySelector('canvas'),source)
  edit(false)
- studio.showModal()
+ if(!studio.open)studio.showModal()
  original.width=720;original.height=480;cutout.width=720;cutout.height=440
  rotate();choose('erase')
 }
-$('sample').onclick=()=>{loadId++;setSource(sample(),1)}
+$('sample').onclick=()=>{loadId++;setSource(sample(),1,'fish')}
 async function loadFile(file){
  if(!file)return
  const id=++loadId

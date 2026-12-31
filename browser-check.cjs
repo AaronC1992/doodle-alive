@@ -492,6 +492,37 @@ const assert=require('node:assert/strict')
  await page.waitForSelector('.saved',{state:'detached'});await back()
  await view(1024,768)
  console.log('PASS mixed animals, correction through cleanup, reduced motion, gallery type and heading')
+ // Practice illustrations must replace the actual drawing, not merely its motion.
+ const kinds=['fish','shark','jellyfish','octopus','starfish','turtle']
+ const expectedSamples=await page.evaluate(async()=>{
+  const {sample}=await import('./sample.mjs')
+  const {extractDrawing}=await import('./cutout.mjs')
+  return Object.fromEntries(['fish','shark','jellyfish','octopus','starfish','turtle'].map(id=>{
+   const src=sample(id),g=src.getContext('2d'),d=extractDrawing(g.getImageData(0,0,src.width,src.height).data,src.width,src.height)
+   if(!d)throw Error('Missing sample '+id)
+   const c=document.createElement('canvas');c.width=d.width;c.height=d.height;c.getContext('2d').putImageData(new ImageData(d.data,d.width,d.height),0,0)
+   return [id,c.toDataURL()]
+  }))
+ })
+ assert.equal(new Set(Object.values(expectedSamples)).size,6)
+ const previews=[]
+ for(const id of kinds){
+  await click('#sample')
+  if(id!=='fish')await click('#pick-'+id)
+  assert.equal(await page.getAttribute('#pick-'+id,'aria-pressed'),'true')
+  previews.push(await pixels('#cutout'))
+  assert(!await disabled('#release'),'sample '+id+' ready')
+  await click('#release')
+  assert.equal(await count('.fish[data-species='+id+']'),1)
+ }
+ assert.equal(new Set(previews).size,6)
+ await click('#manage')
+ const actual=await page.locator('.swimmer-card img').evaluateAll(imgs=>imgs.map(img=>img.src))
+ assert.deepEqual(actual,kinds.map(id=>expectedSamples[id]),'swimmers carry the six actual practice illustrations')
+ await back()
+ await shot('practice-six')
+ await clearTank()
+ console.log('PASS six distinct sample previews and actual released creature illustrations')
  // Legacy galleries stored the PNG Blob directly, without a heading.
  await page.evaluate(async()=>{
   const {sample}=await import('./sample.mjs')
