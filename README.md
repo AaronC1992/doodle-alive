@@ -1,5 +1,9 @@
 # Doodle Alive 0.2
 
+[![Play Now](./play-now.svg)](https://aaronc1992.github.io/doodle-alive/)
+
+Play the browser demo with no installation. The app processes drawings and saves them locally; only the hosting service receives normal web requests.
+
 Turn a paper drawing into a swimmer using its own pixels. The app runs in plain JavaScript and Canvas with no installs, accounts, remote services, tracking or uploads.
 
 ## Preview
