@@ -99,7 +99,10 @@ test('bounded original raster, tail orientation, bell, arms, paddles and rigid s
  assert.notDeepEqual(strips('shark',1),strips('fish',1))
  const jelly=strips('jellyfish',1),arms=strips('octopus',1),turtle=strips('turtle',1)
  assert(jelly[0][2]>330&&jelly.at(-1)[2]===320&&jelly.at(-1)[0]!==24)
- assert.deepEqual(arms[0],[0,14,320,80])
+ const [x,y,w,h]=arms[0]
+ assert.deepEqual([x,y+h,w],[0,94,320])
+ assert.notEqual(h,80)
+ assert(arms.slice(1).every(a=>a[1]===94))
  assert(new Set(arms.slice(1).map(a=>Math.round(a[3]))).size>10)
  assert(turtle[0][0]>35&&turtle[40][0]===24)
 })

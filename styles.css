@@ -39,9 +39,10 @@ button:enabled:active{translate:0 2px;box-shadow:none}
 #pause.play:before{border:9px solid transparent;border-left:15px solid;width:0;height:0;margin-right:-6px}
 .fish{position:absolute;border:none;background:none;min-width:48px;min-height:48px;display:grid;place-items:center;padding:0;box-shadow:none;filter:drop-shadow(0 6px 5px #13485a60);transform-origin:center;will-change:transform,left,top}
 .fish canvas{pointer-events:none;object-fit:fill}
-.fish .ripple,.fish.arrive:after{content:"";position:absolute;inset:-5%;border:3px solid #e2fcf9;border-radius:50%;animation:ripple .65s ease-out forwards;pointer-events:none}
-.fish.arrive:after{box-shadow:0 0 16px #fff3ac,inset 0 0 16px #fff3ac}
-@keyframes ripple{to{scale:1.45;opacity:0}}
+#fish-layer>span{position:absolute;left:0;top:0;pointer-events:none;border-radius:50%;z-index:1}
+.pearl{border:1px solid #deffffdf;background:radial-gradient(circle at 30% 25%,white 12%,transparent 21%),#b8ffff29;box-shadow:inset -1px -2px #adffff82}
+.arrival,.ripple{border:2px solid #ecffff;box-shadow:0 0 9px #afffff99,inset 0 0 8px #beffffaa}
+.wake{background:linear-gradient(90deg,transparent,#edffff,transparent)}
 .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,2vw,26px);margin:clamp(18px,3vh,32px) auto 16px;max-width:1060px}
 .choices button{font-size:clamp(1rem,2vw,1.65rem);border-radius:26px;min-height:clamp(110px,16svh,172px);border-width:3px;box-shadow:inset 0 5px #ffffff66,inset 0 -7px #0001,0 5px var(--ink);padding:8px}
 #snap,#release,.again,#done{background:#ffda63}
