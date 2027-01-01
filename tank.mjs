@@ -47,8 +47,13 @@ export function aquarium($,status){
    'perspective(550px) rotateY('+yaw+'deg)'
   // Raster work at 30 Hz, with smooth position updates between paints.
   if(!dt||f.time-f.painted>=.032&&f.species!=='starfish'){
-   render(f.ctx,f.image,f.species,f.face,f.time,motion.matches)
+   render(f.ctx,f.image,f.species,f.face,f.time,motion.matches,f)
    f.painted=f.time
+  }
+  const kind=motion.matches?'':f.visit?.kind||''
+  if(kind!==f.shown){
+   f.shown=kind
+   f.el.dataset.encounter=kind
   }
   if(dt)fx.trail(f,dt)
  }

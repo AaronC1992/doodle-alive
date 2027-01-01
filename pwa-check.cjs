@@ -33,7 +33,7 @@ const server=http.createServer((req,res)=>{
    return {manifest,scope:registration.scope,entries,after:await caches.keys()}
   })
   assert.equal(info.scope,root);assert.equal(info.manifest.start_url,'./');assert.equal(info.manifest.scope,'./');assert.equal(info.manifest.display,'standalone')
-  assert(info.entries.includes(base+'app.mjs')&&['species.mjs','shoal.mjs','effects.mjs'].every(file=>info.entries.includes(base+file))&&info.entries.every(p=>p.startsWith(base)))
+  assert(info.entries.includes(base+'app.mjs')&&['species.mjs','shoal.mjs','encounters.mjs','effects.mjs'].every(file=>info.entries.includes(base+file))&&info.entries.every(p=>p.startsWith(base)))
   for(const n of [192,512]){
    assert(info.manifest.icons.some(i=>i.sizes===n+'x'+n))
    const dims=await page.evaluate(async n=>{const image=new Image();image.src='./icon-'+n+'.png';await image.decode();return [image.naturalWidth,image.naturalHeight]},n)

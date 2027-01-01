@@ -1,17 +1,22 @@
+import {encounters} from './encounters.mjs'
 const {min,max,abs,hypot,sin}=Math
 export const stepTime=(seconds,still=false)=>still||!Number.isFinite(seconds)?0:max(0,min(.05,seconds))
 
 // Read the last displayed centres before moving anyone. No persistent groups.
 export function steer(all,dt,w,h){
- if(!dt)return
+ dt=stepTime(dt)
+ if(!dt||!w||!h)return
+ all=[...all].sort((a,b)=>a.id-b.id)
+ encounters(all,dt,w,h)
+ const previous=all.map(({id,x,cy,dw,dh,d,turn,dash,species,speed})=>({id,x,cy,dw,dh,d,turn,dash,species,speed}))
  for(const f of all){
   if(f.species!=='fish')continue
   f.cool=max(0,(f.cool||0)-dt)
   f.dash=max(0,(f.dash||0)-dt)
   let threat=null,mate=null,near=min(225,w*.31),range=min(260,w*.36)
   let separation=0
-  for(const other of all){
-   if(other===f)continue
+  for(const other of previous){
+   if(other.id===f.id)continue
    const dx=(other.x-f.x)*w,dy=other.cy-f.cy
    const dist=hypot(dx,dy)
    if(other.species==='shark'&&dist<near){
@@ -39,7 +44,7 @@ export function steer(all,dt,w,h){
    if(heading!==f.d&&!f.turn)f.turn=.46
    f.dash=.95;f.cool=3.6
   }
-  const join=mate&&!f.turn&&!f.cool&&sin(f.time*1.16)>-.52
+  const join=!threat&&!f.visit&&mate&&!f.turn&&!f.cool&&sin(f.time*1.16)>-.52
   f.school=!!join
   let pace=1,drift=.028*sin(f.time*.87+f.id)
   if(join){

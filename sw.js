@@ -1,8 +1,8 @@
 // Scope and cache names are isolated from all other GitHub Pages games.
 const ROOT=self.registration.scope
 const PREFIX='doodle-alive:'+new URL(ROOT).pathname+':'
-const CACHE=PREFIX+'2'
-const assets=['index.html','styles.css','app.mjs','sample.mjs','species.mjs','motion.mjs','shoal.mjs','effects.mjs','tank.mjs','cutout.mjs','collection.mjs','pwa.mjs','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']
+const CACHE=PREFIX+'3'
+const assets=['index.html','styles.css','app.mjs','sample.mjs','species.mjs','motion.mjs','shoal.mjs','encounters.mjs','effects.mjs','tank.mjs','cutout.mjs','collection.mjs','pwa.mjs','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png']
 const urls=new Set(assets.map(file=>new URL(file,ROOT).href))
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll([...urls].map(url=>new Request(url,{cache:'reload'})))))

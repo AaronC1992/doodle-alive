@@ -228,3 +228,5 @@ input[type=range]:focus-visible{outline-offset:-2px;border-radius:10px}
 @media(max-height:500px) and (orientation:landscape){
  .editing.tracing .result{max-width:none}
 }
+.ink{background:radial-gradient(circle at 32% 28%,white 10%,#a88cec99 25%,#51479f88);border:1px solid #ede2ff}
+.glint{background:#fffac2;clip-path:polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%)}

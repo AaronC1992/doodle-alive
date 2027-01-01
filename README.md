@@ -30,11 +30,19 @@ Working images and rotated frames are capped at 1024 pixels on the longest side.
 
 This works best on plain, evenly lit paper. Strong shadow edges, textured tables, open outlines, faint strokes and perspective distortion can need a closer crop, manual edits or another photo. The local silhouette-based classifier suggests one of six supported sea creatures, or asks the player to choose if inconclusive. Recognition is heuristic and may be wrong with real drawings. Each category uses distinct procedural movement, preserving the source artwork.
 
+## Short encounters
+
+Fish can trail turtles or peek at waving octopuses. A nearby shark takes priority over following or schooling. Sharks sometimes race briefly in open water, cruise in parallel or bank past each other. Jellyfish pulse together and shy away from turtles. Turtles can paddle together, slow for a jellyfish or escort a fish. Low octopuses bow to starfish, who greet visitors from the sand and rock with neighbors.
+
+Each swimmer picks a nearby partner from the previous frame, then takes its own break. Heading, depth, space at the wall and individual timing affect which encounters appear. The effects share the tank's 26-slot pool.
+
 ## Checks
+
+With `node server.mjs` running on localhost port 5178, run `node tank-check.cjs` for the mixed tank and `node social-check.cjs` for repeatable synthetic encounters. The latter exposes starting positions only in the test browser and advances the tank frame clock manually. Screenshots go in `test-results/social`.
 
 Run "node pwa-check.cjs" with the existing Chrome and Playwright to verify Chromium installability, icons, isolated Pages-path offline caching and saved drawings.
 
-Run `node --test cutout.test.mjs species.test.mjs` for extraction, warm paper, faint marks, transparency, cleanup, recognition, motion and bounds checks.
+Run `npm test` for extraction, warm paper, faint marks, transparency, cleanup, recognition, motion and bounds checks.
 
 With the server running and existing Playwright and Chrome available, run `node browser-check.cjs`. The optional check uses a fresh headless Chrome profile, localhost and synthetic uploads. It covers touch and mouse input, resizing, editing, motion, saved drawings, corrupt data and storage failures. It does not operate a physical camera. If using the bundled Node runtime with Playwright alongside it, PowerShell can locate the existing modules with
 

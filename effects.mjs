@@ -34,6 +34,27 @@ export function effects(layer,create=()=>document.createElement('span')){
    bubbles(x,y)
   },
   trail(f,dt){
+   const v=f.visit
+   if(v&&!v.sent&&v.age>.32){
+    v.sent=true
+    const x=f.cx+v.side*f.dw*.32,y=f.cy-f.dh*.26
+    switch(f.species){
+     case 'octopus':
+      for(let i=0;i<3;i++)emit('ink',x,f.cy+i*4,6+i*2,1.35,v.side*(14+i*9),-48+i*9)
+      break
+     case 'jellyfish':case 'starfish':
+      emit('glint',x,y,13,1.25,v.side*8,-28)
+      emit('glint',x-v.side*16,y+7,8,.96,0,-18)
+      break
+     case 'shark':
+      for(const offset of [-6,6])emit('wake',f.cx-f.d*f.dw*.41,f.cy+offset,30,.72,-36*f.d,offset)
+      break
+     case 'turtle':
+      for(const side of [-1,1])emit('pearl',f.cx,f.cy+side*f.dh*.33,9,1,-24*f.d,-12)
+      break
+     case 'fish':emit('pearl',x,y,10,1,v.side*16,-30)
+    }
+   }
    if(f.turn||f.species==='starfish')return
    f.wait=(f.wait??(f.id*.73%3))-dt
    if(f.boost&&f.wait>.12)f.wait=0
